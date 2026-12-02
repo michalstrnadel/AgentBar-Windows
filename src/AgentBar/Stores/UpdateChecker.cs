@@ -65,7 +65,7 @@ public sealed class UpdateChecker
             var tag = root?["tag_name"]?.GetValue<string>();
             if (string.IsNullOrEmpty(tag)) { SetStatus(manual ? State.Failed : State.Idle); return; }
 
-            var latest = tag.StartsWith("v") ? tag[1..] : tag;
+            var latest = tag.StartsWith('v') ? tag[1..] : tag;
             if (IsNewer(latest, CurrentVersion))
             {
                 LatestVersion = latest;

@@ -179,7 +179,7 @@ public static class HookInstaller
         if (Regex.IsMatch(config, @"(?m)^\s*notify\s*=")) return; // user's own notify — don't touch
 
         var script = Path.Combine(HooksDir, "codex", "notify.js");
-        if (config.Length > 0 && !config.EndsWith("\n")) config += "\n";
+        if (config.Length > 0 && !config.EndsWith('\n')) config += "\n";
         // TOML literal (single-quoted) strings don't process backslash escapes — ideal for Windows paths.
         config += $"notify = ['{NodePath}', '{script}']\n";
         File.WriteAllText(configPath, config);

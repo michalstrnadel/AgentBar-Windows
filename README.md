@@ -88,6 +88,23 @@ release.
 > Authenticode certificate (`signtool`) before distributing, or users click
 > "More info → Run anyway".
 
+### Building on macOS (compile check only)
+
+The project compiles on macOS or Linux with the .NET 8 SDK (the csproj turns on
+`EnableWindowsTargeting` off Windows). The output does not run there; it only tells you
+the C# and XAML compile.
+
+```sh
+dotnet build AgentBar.sln -c Release
+dotnet build src/AgentBar -c Release -r win-x64
+```
+
+### CI
+
+`.github/workflows/build.yml` runs `build.ps1` on `windows-latest` and uploads
+`AgentBar-win-x64.zip` as a workflow artifact. It runs only when started by hand
+(**Actions ▸ build ▸ Run workflow**) or on a pushed `v*` tag, never on pushes or PRs.
+
 ## Hooks are installed automatically
 
 On every launch the app copies the bundled hook scripts to `%USERPROFILE%\.agentbar\hooks\`

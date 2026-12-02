@@ -1,0 +1,31 @@
+name: build
+
+# Manual runs and release tags only: no push/PR triggers, so no CI mail on every commit.
+on:
+  workflow_dispatch:
+  push:
+    tags:
+      - "v*"
+
+permissions:
+  contents: read
+
+jobs:
+  publish:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: "8.0.x"
+
+      - name: Publish (build.ps1)
+        shell: pwsh
+        run: ./build.ps1 -Runtime win-x64 -Configuration Release
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: AgentBar-win-x64
+          path: publish/AgentBar-win-x64.zip
+          if-no-files-found: error

@@ -16,7 +16,7 @@ stable on-disk contract the hooks and the app agree on — keep it stable when e
 dotnet build AgentBar.sln -c Release
 dotnet run --project src/AgentBar
 ```
-WPF targets `net8.0-windows` — builds and runs on Windows only.
+WPF targets `net8.0-windows` — runs on Windows only. On macOS/Linux `dotnet build` works as a compile check (the csproj enables `EnableWindowsTargeting` off Windows).
 
 ## Rules
 1. One file, one responsibility. Don't grow a god-object controller.

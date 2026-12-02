@@ -73,7 +73,7 @@ public sealed class Session
             {
                 var head = File.ReadAllText(Path.Combine(gitPath, "HEAD")).Trim();
                 const string prefix = "ref: refs/heads/";
-                if (head.StartsWith(prefix)) return head[prefix.Length..];
+                if (head.StartsWith(prefix, StringComparison.Ordinal)) return head[prefix.Length..];
                 return head.Length >= 7 ? head[..7] : head; // detached HEAD: short SHA
             }
             catch { return null; }

@@ -26,6 +26,10 @@ public static class KeystrokeApprover
         timer.Tick += (_, _) =>
         {
             timer.Stop();
+            // Never type into a window that is not the session's terminal: if it did not
+            // come forward (foreground lock, a window opened meanwhile), the keys would
+            // answer something else. Nothing is sent, and the terminal prompt stays.
+            if (!TerminalWindow.IsForeground(hwnd)) return;
             foreach (var key in keys) Keyboard.Tap(key);
         };
         timer.Start();

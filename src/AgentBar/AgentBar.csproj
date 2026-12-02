@@ -13,6 +13,11 @@
     <Version>0.1.0</Version>
   </PropertyGroup>
 
+  <!-- Lets macOS/Linux compile the WPF project as a check (the result does not run there). -->
+  <PropertyGroup Condition="!$([MSBuild]::IsOSPlatform('Windows'))">
+    <EnableWindowsTargeting>true</EnableWindowsTargeting>
+  </PropertyGroup>
+
   <ItemGroup>
     <PackageReference Include="Hardcodet.NotifyIcon.Wpf" Version="2.0.1" />
   </ItemGroup>

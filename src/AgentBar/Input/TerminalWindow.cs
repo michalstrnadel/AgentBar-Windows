@@ -32,14 +32,26 @@ internal static class TerminalWindow
     {
         if (IsIconic(hwnd)) ShowWindow(hwnd, SW_RESTORE);
 
-        var foreground = GetForegroundWindow();
-        var targetThread = GetWindowThreadProcessId(hwnd, out _);
-        var foregroundThread = GetWindowThreadProcessId(foreground, out _);
-        var attached = foregroundThread != targetThread &&
-                       AttachThreadInput(foregroundThread, targetThread, true);
-        SetForegroundWindow(hwnd);
-        if (attached) AttachThreadInput(foregroundThread, targetThread, false);
+        // The foreground lock lets only the thread that owns the foreground take it over,
+        // so this thread attaches itself to that one for the call (attaching the foreground
+        // thread to the target, as before, does not lift the lock).
+        var foregroundThread = GetWindowThreadProcessId(GetForegroundWindow(), out _);
+        var self = GetCurrentThreadId();
+        var attached = foregroundThread != 0 && foregroundThread != self &&
+                       AttachThreadInput(self, foregroundThread, true);
+        try
+        {
+            BringWindowToTop(hwnd);
+            SetForegroundWindow(hwnd);
+        }
+        finally
+        {
+            if (attached) AttachThreadInput(self, foregroundThread, false);
+        }
     }
+
+    /// Whether `hwnd` is the window keystrokes would reach right now.
+    public static bool IsForeground(IntPtr hwnd) => GetForegroundWindow() == hwnd;
 
     private static Dictionary<int, int> BuildParentMap()
     {
@@ -101,10 +113,12 @@ internal static class TerminalWindow
     [DllImport("kernel32.dll", SetLastError = true)]
     private static extern IntPtr CreateToolhelp32Snapshot(uint dwFlags, uint th32ProcessID);
 
-    [DllImport("kernel32.dll")]
+    // CharSet.Unicode binds Process32FirstW/NextW to match the Unicode PROCESSENTRY32 above;
+    // the default (Ansi) would bind the ANSI export with a mismatched struct size.
+    [DllImport("kernel32.dll", CharSet = CharSet.Unicode, SetLastError = true)]
     private static extern bool Process32First(IntPtr hSnapshot, ref PROCESSENTRY32 lppe);
 
-    [DllImport("kernel32.dll")]
+    [DllImport("kernel32.dll", CharSet = CharSet.Unicode, SetLastError = true)]
     private static extern bool Process32Next(IntPtr hSnapshot, ref PROCESSENTRY32 lppe);
 
     [DllImport("kernel32.dll")]
@@ -136,4 +150,10 @@ internal static class TerminalWindow
 
     [DllImport("user32.dll")]
     private static extern bool AttachThreadInput(uint idAttach, uint idAttachTo, bool fAttach);
+
+    [DllImport("kernel32.dll")]
+    private static extern uint GetCurrentThreadId();
+
+    [DllImport("user32.dll")]
+    private static extern bool BringWindowToTop(IntPtr hWnd);
 }

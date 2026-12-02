@@ -1,6 +1,6 @@
 #!/usr/bin/env pwsh
 # Publish AgentBar as a single self-contained .exe (no .NET runtime prerequisite).
-# Windows only — WPF targets net8.0-windows and cannot build on macOS/Linux.
+# Runs on Windows. (macOS/Linux can compile the project as a check: see README.)
 #
 #   ./build.ps1                 # Release, win-x64 -> publish/AgentBar.exe
 #   ./build.ps1 -Runtime win-arm64
@@ -15,7 +15,11 @@ dotnet publish "$root/src/AgentBar" `
     -c $Configuration -r $Runtime `
     --self-contained true `
     -p:PublishSingleFile=true `
+    -p:IncludeNativeLibrariesForSelfExtract=true `
     -o "$root/publish"
+if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+# IncludeNativeLibrariesForSelfExtract folds WPF's native DLLs (wpfgfx_cor3, PresentationNative_cor3, …)
+# into the exe; without it they land beside it and the zip below (exe + hooks only) would not start.
 
 # Release asset the in-app updater downloads (AgentBar.exe at the root + hooks/).
 $zip = "$root/publish/AgentBar-$Runtime.zip"
