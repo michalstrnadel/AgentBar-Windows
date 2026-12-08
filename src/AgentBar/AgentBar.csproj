@@ -30,9 +30,10 @@
 
   <!-- Ship the hook scripts next to the exe; HookInstaller copies them to ~/.agentbar/hooks. -->
   <ItemGroup>
-    <Content Include="..\..\scripts\hooks\**\*.js"
-             Link="hooks\%(RecursiveDir)%(Filename)%(Extension)"
-             CopyToOutputDirectory="PreserveNewest" />
+    <Content Include="..\..\scripts\hooks\**\*.js" Link="hooks\%(RecursiveDir)%(Filename)%(Extension)" CopyToOutputDirectory="PreserveNewest" />
+  </ItemGroup>
+  <ItemGroup>
+    <ProjectReference Include="..\AgentBar.Core\AgentBar.Core.csproj" />
   </ItemGroup>
 
 </Project>

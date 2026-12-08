@@ -1,8 +1,16 @@
-Microsoft Visual Studio Solution File, Format Version 12.00
+﻿Microsoft Visual Studio Solution File, Format Version 12.00
 # Visual Studio Version 17
 VisualStudioVersion = 17.0.31903.59
 MinimumVisualStudioVersion = 10.0.40219.1
 Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "AgentBar", "src\AgentBar\AgentBar.csproj", "{B1A2C3D4-E5F6-47A8-9B0C-1D2E3F4A5B6C}"
+EndProject
+Project("{2150E333-8FDC-42A3-9474-1A3956D46DE8}") = "src", "src", "{B6B85C37-9CB0-4336-88D9-2585B8B28299}"
+EndProject
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "AgentBar.Core", "src\AgentBar.Core\AgentBar.Core.csproj", "{4C2CC2C5-2D5D-474D-AE8D-3EFC7C39D353}"
+EndProject
+Project("{2150E333-8FDC-42A3-9474-1A3956D46DE8}") = "tests", "tests", "{19FC98AC-B6AC-4A9B-AE11-5A7D9EAFFBEE}"
+EndProject
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "AgentBar.Core.Tests", "tests\AgentBar.Core.Tests\AgentBar.Core.Tests.csproj", "{69495D47-EFA4-4E6E-9486-F58FC7054DDC}"
 EndProject
 Global
 	GlobalSection(SolutionConfigurationPlatforms) = preSolution
@@ -14,8 +22,20 @@ Global
 		{B1A2C3D4-E5F6-47A8-9B0C-1D2E3F4A5B6C}.Debug|Any CPU.Build.0 = Debug|Any CPU
 		{B1A2C3D4-E5F6-47A8-9B0C-1D2E3F4A5B6C}.Release|Any CPU.ActiveCfg = Release|Any CPU
 		{B1A2C3D4-E5F6-47A8-9B0C-1D2E3F4A5B6C}.Release|Any CPU.Build.0 = Release|Any CPU
+		{4C2CC2C5-2D5D-474D-AE8D-3EFC7C39D353}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
+		{4C2CC2C5-2D5D-474D-AE8D-3EFC7C39D353}.Debug|Any CPU.Build.0 = Debug|Any CPU
+		{4C2CC2C5-2D5D-474D-AE8D-3EFC7C39D353}.Release|Any CPU.ActiveCfg = Release|Any CPU
+		{4C2CC2C5-2D5D-474D-AE8D-3EFC7C39D353}.Release|Any CPU.Build.0 = Release|Any CPU
+		{69495D47-EFA4-4E6E-9486-F58FC7054DDC}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
+		{69495D47-EFA4-4E6E-9486-F58FC7054DDC}.Debug|Any CPU.Build.0 = Debug|Any CPU
+		{69495D47-EFA4-4E6E-9486-F58FC7054DDC}.Release|Any CPU.ActiveCfg = Release|Any CPU
+		{69495D47-EFA4-4E6E-9486-F58FC7054DDC}.Release|Any CPU.Build.0 = Release|Any CPU
 	EndGlobalSection
 	GlobalSection(SolutionProperties) = preSolution
 		HideSolutionNode = FALSE
+	EndGlobalSection
+	GlobalSection(NestedProjects) = preSolution
+		{4C2CC2C5-2D5D-474D-AE8D-3EFC7C39D353} = {B6B85C37-9CB0-4336-88D9-2585B8B28299}
+		{69495D47-EFA4-4E6E-9486-F58FC7054DDC} = {19FC98AC-B6AC-4A9B-AE11-5A7D9EAFFBEE}
 	EndGlobalSection
 EndGlobal
