@@ -6,6 +6,22 @@
 // contract (conversationId/workspacePaths vs session_id/cwd), so both are read.
 const fs = require("fs"), os = require("os"), path = require("path"), cp = require("child_process");
 
+// Windows refuses a rename over a file another process has open without delete
+// sharing (EPERM / EBUSY / EACCES). Try again for a moment, then drop the temp
+// file rather than leave it behind.
+function renameOver(tmp, file) {
+  for (let i = 0; ; i++) {
+    try { fs.renameSync(tmp, file); return; } catch (e) {
+      if (i >= 20 || !["EPERM", "EBUSY", "EACCES"].includes(e && e.code)) {
+        try { fs.unlinkSync(tmp); } catch {}
+        throw e;
+      }
+      Atomics.wait(new Int32Array(new SharedArrayBuffer(4)), 0, 0, 10);
+    }
+  }
+}
+
+
 const AGENT = "antigravity";
 const BUNDLE_ID = "com.michalstrnadel.agentbar";
 
@@ -73,7 +89,7 @@ const running = () => {
 const paired = (k, v) => (typeof v === "string"
   ? v.replace(/[\uD800-\uDBFF](?![\uDC00-\uDFFF])|(?<![\uD800-\uDBFF])[\uDC00-\uDFFF]/g, "")
   : v);
-const writeAtomic = (f, o) => { const t = f + "." + process.pid + ".tmp"; fs.writeFileSync(t, JSON.stringify(o, paired)); fs.renameSync(t, f); };
+const writeAtomic = (f, o) => { const t = f + "." + process.pid + ".tmp"; fs.writeFileSync(t, JSON.stringify(o, paired)); renameOver(t, f); };
 
 let _isApp;
 const isApp = () => {

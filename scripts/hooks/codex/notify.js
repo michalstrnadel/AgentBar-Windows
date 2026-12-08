@@ -16,6 +16,22 @@
 //   ~/.codex/config.toml:  notify = ["node", "<abs path to this file>"]
 
 const fs = require("fs");
+
+// Windows refuses a rename over a file another process has open without delete
+// sharing (EPERM / EBUSY / EACCES). Try again for a moment, then drop the temp
+// file rather than leave it behind.
+function renameOver(tmp, file) {
+  for (let i = 0; ; i++) {
+    try { fs.renameSync(tmp, file); return; } catch (e) {
+      if (i >= 20 || !["EPERM", "EBUSY", "EACCES"].includes(e && e.code)) {
+        try { fs.unlinkSync(tmp); } catch {}
+        throw e;
+      }
+      Atomics.wait(new Int32Array(new SharedArrayBuffer(4)), 0, 0, 10);
+    }
+  }
+}
+
 const os = require("os");
 const path = require("path");
 
@@ -121,7 +137,7 @@ try {
   fs.mkdirSync(stateDir, { recursive: true });
   const tmp = file + "." + process.pid + ".tmp";
   fs.writeFileSync(tmp, JSON.stringify(out, paired));
-  fs.renameSync(tmp, file);
+  renameOver(tmp, file);
   // After the write, never before: a sweep that ran first and then failed to
   // write would take the session out of the bar entirely.
   try { retirePredecessors(); } catch {}
