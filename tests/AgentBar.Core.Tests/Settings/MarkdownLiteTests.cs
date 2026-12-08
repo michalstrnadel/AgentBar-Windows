@@ -6,7 +6,7 @@ namespace AgentBar.Core.Tests.Settings;
 /// The markup the notes and the plan cards use, and the links a click may follow.
 public class MarkdownLiteTests
 {
-    private const string Repo = "https://github.com/michalstrnadel/AgentBar/blob/main/";
+    private const string Repo = "https://github.com/michalstrnadel/AgentBar-Windows/blob/main/";
 
     [Fact]
     public void LinesAreSortedIntoTheirKinds()

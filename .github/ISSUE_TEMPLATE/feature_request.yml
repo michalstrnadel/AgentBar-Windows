@@ -1,0 +1,54 @@
+name: Feature request
+description: Suggest something AgentBar for Windows could do, or do better.
+labels: ["enhancement"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        AgentBar stays small on purpose: two surfaces (the tray icon and the island), nothing that appears on its own, and nothing that answers an agent except the person or a rule the person wrote. Ideas that fit inside those lines have the best chance. See CONTRIBUTING.md ▸ The rules.
+  - type: textarea
+    id: problem
+    attributes:
+      label: The problem
+      description: What gets in your way today, in your own workflow.
+      placeholder: When Codex and Claude Code both wait on me, I can't tell which one asked first.
+    validations:
+      required: true
+  - type: textarea
+    id: idea
+    attributes:
+      label: What you would like
+      description: How it could work. Mention which surface it would live on, if you have a view.
+    validations:
+      required: true
+  - type: dropdown
+    id: area
+    attributes:
+      label: Area
+      options:
+        - Approvals and rules
+        - Sessions and status
+        - A new agent
+        - Tray icon
+        - Island
+        - Notifications, sounds, phone
+        - Keep PC Awake
+        - Your Day, Wrapped, Replay
+        - Usage and cost
+        - Settings and setup
+        - Something else
+  - type: dropdown
+    id: mac
+    attributes:
+      label: Does AgentBar for macOS already do this?
+      description: The Mac app is the source of truth; a Mac feature that is missing on Windows is a port, not a new design.
+      options:
+        - "Yes, it is a Mac feature missing here"
+        - "No, it is new"
+        - "Not sure"
+  - type: checkboxes
+    id: help
+    attributes:
+      label: Contributing
+      options:
+        - label: I'd like to work on this myself.

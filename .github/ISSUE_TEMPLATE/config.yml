@@ -1,0 +1,8 @@
+blank_issues_enabled: true
+contact_links:
+  - name: AgentBar for macOS
+    url: https://github.com/michalstrnadel/AgentBar/issues
+    about: Bugs and ideas for the Mac app (menu bar, Dynamic Island) belong in its own repository.
+  - name: Claude Code mods (agentbar-mods)
+    url: https://github.com/michalstrnadel/agentbar-mods/issues
+    about: Issues with the cross-vendor Claude Code mods from the agentbar-mods marketplace.

@@ -7,16 +7,18 @@ files that port it.
 How to read it:
 
 - Paths starting `Core/` are under `src/AgentBar.Core/`: net8.0, no WPF, covered by the
-  xUnit tests in `tests/AgentBar.Core.Tests` (1902 tests, run on macOS).
+  xUnit tests in `tests/AgentBar.Core.Tests` (1903 tests, green on macOS and on Windows 11 ARM64).
 - Paths starting `App/` are under `src/AgentBar/`, the WPF app (net8.0-windows).
 - **full**: everything the macOS unit does is ported.
 - **partial**: ported, with what is missing named.
 - **not ported**: left out, with the reason. Where Windows has nothing to port to, the
   row says "no equivalent".
 
-**None of this has run on Windows yet.** "Full" means the code is there, compiles, and its
-logic is tested. It does not mean anyone has seen it work on a real PC. The first run is
-a Windows 11 ARM VM test, still to come.
+**First run on Windows: 2026-12-08**, Windows 11 ARM64 in a VM. The app builds, starts,
+wires Claude Code, and a permission request was answered from the island end to end.
+Clicking through every surface on that run found and fixed the Settings sidebar, the
+Keep PC Awake cup, the tray icon hidden in the overflow and an island that could stay
+open. "Full" still means the logic is tested; x64 hardware and Windows 10 are untried.
 
 Totals: **201 units**. 189 full, 7 partial, 5 not ported.
 

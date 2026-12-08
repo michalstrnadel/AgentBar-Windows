@@ -1,0 +1,88 @@
+name: Bug report
+description: Something in AgentBar for Windows does not work as it should.
+labels: ["bug"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Thanks for taking the time. AgentBar for Windows is early, and reports from real PCs are what move it forward.
+        Please don't paste tokens, ntfy topic names or the contents of `.credentials.json`.
+  - type: textarea
+    id: what
+    attributes:
+      label: What happened
+      description: What you did, what you expected, and what happened instead. A screenshot of the island or the tray helps.
+      placeholder: |
+        1. Started a new Claude Code session in Windows Terminal
+        2. It asked to run `npm test`
+        3. The tray icon turned amber, but the island showed no request
+    validations:
+      required: true
+  - type: input
+    id: windows
+    attributes:
+      label: Windows version
+      description: From `winver`. Say if it is a VM.
+      placeholder: Windows 11 Pro 24H2 (build 26100), not a VM
+    validations:
+      required: true
+  - type: dropdown
+    id: arch
+    attributes:
+      label: Architecture
+      options:
+        - x64
+        - ARM64
+        - Not sure
+    validations:
+      required: true
+  - type: input
+    id: build
+    attributes:
+      label: AgentBar version or commit
+      description: Settings ▸ What's New shows the version. If you built it yourself, the commit (`git rev-parse --short HEAD`).
+      placeholder: 0.1.0, or built from 0d2b525 with build.ps1
+    validations:
+      required: true
+  - type: dropdown
+    id: agents
+    attributes:
+      label: Agents involved
+      multiple: true
+      options:
+        - Claude Code
+        - Codex CLI
+        - GitHub Copilot CLI
+        - Cursor CLI
+        - Gemini CLI
+        - Qwen Code
+        - OpenCode
+        - Google Antigravity
+        - Cloud poller (Cursor cloud, Devin, Codex cloud)
+        - A bridge (aider, goose, cline, amp) or the agentbar CLI
+        - None, it is about the app itself
+  - type: input
+    id: terminal
+    attributes:
+      label: Terminal or editor the agent runs in
+      placeholder: Windows Terminal, VS Code, PowerShell (conhost), …
+  - type: dropdown
+    id: surface
+    attributes:
+      label: Presentation mode
+      options:
+        - Tray icon
+        - Island
+        - Both
+        - It does not get that far
+  - type: textarea
+    id: diagnostics
+    attributes:
+      label: Diagnostics report
+      description: Settings ▸ Diagnostics ▸ Copy report, pasted here. Look it over first; it holds paths from your PC.
+      render: text
+  - type: textarea
+    id: more
+    attributes:
+      label: Anything else
+      description: Other software that might be involved (antivirus, a second monitor, a non-default DPI scale), or anything you already tried.

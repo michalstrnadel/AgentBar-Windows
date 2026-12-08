@@ -110,7 +110,7 @@ public static class MarkdownLite
     /// custom scheme should not have a click run it — and a relative path is the
     /// repository's, as it reads on GitHub (`repoFiles`). Anything that does not close
     /// is shown as written.
-    public static List<Span> Rich(string s, string repoFiles = "https://github.com/michalstrnadel/AgentBar/blob/main/")
+    public static List<Span> Rich(string s, string repoFiles = "https://github.com/michalstrnadel/AgentBar-Windows/blob/main/")
     {
         var output = new List<Span>();
         var text = new StringBuilder();

@@ -19,6 +19,19 @@ sections of this file from beside the exe; `Unreleased` is never shown as shippe
   footer whenever a session ticks, about once a second while an agent works, and a click
   whose press and release fell on two builds of the same button did nothing: the Keep PC
   Awake cup answered only a right-click. Redraws now wait while a button is held.
+- **The cup turns Keep PC Awake off as well as on.** With no agent working the island
+  never heard that the cup had changed and kept drawing the old one; and a countdown to
+  the right of the cup pushed it aside, so a second click at the same spot missed it once
+  the countdown went. The island redraws on every Keep PC Awake change, and the countdown
+  sits left of the cup, which no longer moves.
+- **Picking Tray icon shows the icon.** Windows 11 puts every new tray icon behind the ^
+  overflow, so the choice seemed to do nothing. AgentBar now brings its icon onto the
+  taskbar when you pick a mode with the tray in it (and once on first launch); hide it
+  again from Taskbar settings and it stays hidden until you pick the tray again.
+- **Settings has its sidebar.** The page list drew nothing, so only General could be
+  reached.
+- **The island closes when you leave it after using a menu.** Two menus opened in a
+  row could leave the island held open for good, over the window under it.
 - **The welcome window fits a small screen.** Picking the island added two sections and
   pushed Quit and Close below the taskbar on a 768-pixel display. The sections scroll
   now, the buttons stay pinned at the bottom, and the window never hangs off the screen.
