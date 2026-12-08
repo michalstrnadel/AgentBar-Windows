@@ -165,7 +165,7 @@ public static class ReleaseNotes
         catch (UnauthorizedAccessException) { return new List<Release>(); }
     }
 
-    public const string AllReleasesUrl = "https://github.com/" + AgentBar.Core.Extras.Update.UpdateRelease.Repo + "/releases";
+    public const string AllReleasesUrl = "https://github.com/" + AgentBar.Core.Extras.UpdateRelease.Repo + "/releases";
 
     private static readonly CultureInfo EnGb = CultureInfo.GetCultureInfo("en-GB");
 

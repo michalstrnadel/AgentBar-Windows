@@ -307,6 +307,16 @@ public sealed class UpdateCheckerTests : IDisposable
     }
 
     [Fact]
+    public void ARepositoryWithNoReleaseSaysSoInsteadOfFailed()
+    {
+        var rig = new Rig(root.Path);
+        var c = rig.Checker();
+        c.BeginCheck(manual: true);
+        c.CheckFailed(manual: true, 404, "not found");
+        Assert.Equal(UpdateStatus.Failed("No release has been published yet"), c.Status);
+    }
+
+    [Fact]
     public void TheListedChecksumReachesVerifyAndIsKeptForTheSwap()
     {
         var rig = new Rig(root.Path);

@@ -93,7 +93,14 @@ public sealed class UpdateEngine
     public void CheckFailed(bool manual, int? httpStatus, string detail)
     {
         deps.Log($"AgentBar update: check failed: {detail}" + (httpStatus is { } h ? $" (HTTP {h})" : ""));
-        var why = httpStatus is 403 or 429 ? "GitHub is limiting requests" : "Update check failed";
+        // 404 from /releases/latest: the repository has no release yet, which is not
+        // a failure of this PC — "failed" sent people looking for a broken network.
+        var why = httpStatus switch
+        {
+            403 or 429 => "GitHub is limiting requests",
+            404 => "No release has been published yet",
+            _ => "Update check failed",
+        };
         SetStatus(manual ? UpdateStatus.Failed(why) : UpdateStatus.Idle);
     }
 
