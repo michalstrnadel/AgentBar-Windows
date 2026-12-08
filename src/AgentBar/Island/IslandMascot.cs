@@ -430,7 +430,39 @@ public sealed class IslandMascotView : Grid
     public ImageSource? Source
     {
         get => _image.Source;
-        set => _image.Source = value;
+        set { _image.Source = value; FitImage(); }
+    }
+
+    /// The mark's height in points (macOS draws the mark at its own size, centred in
+    /// the box, `.scaleNone`): the width follows the picture, so a wide sprite keeps
+    /// its scale and spills past a narrow box instead of shrinking into a sliver.
+    /// NaN fills the box as before.
+    public double MarkHeight
+    {
+        get => _markHeight;
+        set { _markHeight = value; FitImage(); }
+    }
+    private double _markHeight = double.NaN;
+
+    private void FitImage()
+    {
+        if (double.IsNaN(_markHeight) || _image.Source is not BitmapSource b || b.PixelHeight == 0)
+        {
+            _image.Width = _image.Height = double.NaN;
+            _image.Margin = new Thickness(0);
+            _image.Stretch = Stretch.Uniform;
+            return;
+        }
+        var w = Math.Round(_markHeight * b.PixelWidth / b.PixelHeight);
+        _image.Stretch = Stretch.Fill;
+        _image.Height = _markHeight;
+        _image.Width = w;
+        _image.HorizontalAlignment = HorizontalAlignment.Center;
+        _image.VerticalAlignment = VerticalAlignment.Center;
+        // Negative side margins let it overhang a narrower box without the layout
+        // clip cutting it off.
+        var spill = double.IsNaN(Width) ? 0 : Math.Min(0, (Width - w) / 2);
+        _image.Margin = new Thickness(spill, 0, spill, 0);
     }
 
     private Rect Mark => new(0, 0, ActualWidth, ActualHeight);

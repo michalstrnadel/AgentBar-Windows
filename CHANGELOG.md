@@ -7,6 +7,7 @@ sections of this file from beside the exe; `Unreleased` is never shown as shippe
 ## [Unreleased]
 
 ### Fixed
+- The island draws each agent's mark at its own size, as on macOS, instead of squeezing a wide sprite into a square: Codex, Copilot and the single-mark agents were slivers on a high-DPI screen. A one-line row shows Copilot's mark without its working dots, and a row's time sits at the end of its title line.
 
 - **Space Bugs, Bug Hunt and the Office play while an agent works.** The island took
   the game out and put it back on every redraw, about once a second with an agent

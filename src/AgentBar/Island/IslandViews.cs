@@ -27,7 +27,10 @@ public sealed class IslandRowView : Border
     public new enum Style { Hero, Compact }
 
     /// The row's mark: pokeable while the mascot plays (`IslandMascot.Attach`).
-    public IslandMascotView Mascot { get; } = new() { Width = 22, Height = 22, Margin = new Thickness(0, 0, 8, 0), VerticalAlignment = VerticalAlignment.Top };
+    public IslandMascotView Mascot { get; } = new() { Width = MarkBox, Margin = new Thickness(0, 2, 10, 0), VerticalAlignment = VerticalAlignment.Top };
+    /// The column the mark is centred in (macOS `IslandRowView.markBox`); a wider
+    /// sprite overhangs it rather than shrinking.
+    private const double MarkBox = 20;
 
     public IslandRowView(Session s, Style style, bool showModel, double width, Action<Session> onClick,
                          Action<Session, FrameworkElement>? onMenu = null,
@@ -64,6 +67,10 @@ public sealed class IslandRowView : Border
             var strip = SessionTimeline.Shared.Strip(s.Id, now);
             if (SessionTimeline.WorthShowing(strip))
                 stack.Children.Add(new TimelineStripView(strip, s.Agent.Brand, now) { Margin = new Thickness(0, 5, 0, 0) });
+            // The hero's mark takes its own width: a mascot with its working dots is
+            // wider than the column, and in the boxed card it would spill past the edge.
+            Mascot.Width = double.NaN;
+            Mascot.MarkHeight = SpriteCatalog.For(s.AgentId).MarkHeight;
             Mascot.Source = SpriteCatalog.For(s.AgentId).Resting;
         }
         else
@@ -73,8 +80,11 @@ public sealed class IslandRowView : Border
             title.Inlines.Add(new Run("● ") { FontSize = 8, Foreground = Ink.Brush(IslandRowText.Dot(s)) });
             title.Inlines.Add(new Run(IslandRowText.CompactTitle(s)) { FontSize = 12, FontWeight = FontWeights.Medium, Foreground = IslandInk.Primary });
             stack.Children.Add(title);
-            Mascot.Width = Mascot.Height = 16;
-            Mascot.Source = SpriteCatalog.For(s.AgentId).Resting;
+            Mascot.VerticalAlignment = VerticalAlignment.Center;
+            Mascot.Margin = new Thickness(0, 0, 10, 0);
+            var sprite = SpriteCatalog.For(s.AgentId);
+            Mascot.MarkHeight = ReferenceEquals(sprite.Mark, sprite.Resting) ? sprite.MarkHeight : 15;
+            Mascot.Source = sprite.Mark;
         }
         var chips = new WrapPanel { Margin = new Thickness(0, 3, 0, 0) };
         foreach (var c in IslandRowText.Chips(s, compact, showModel, now))
@@ -89,7 +99,17 @@ public sealed class IslandRowView : Border
             }
             chips.Children.Add(chip);
         }
-        if (s.Elapsed(now) is { } e) chips.Children.Add(new TextBlock { Text = e, FontSize = 9, FontFamily = new FontFamily("Cascadia Mono, Consolas"), Foreground = Ink.Brush(Palette.White(0.45)), VerticalAlignment = VerticalAlignment.Center });
+        // The time sits at the end of the title line, as on macOS, not on a line of its own.
+        if (s.Elapsed(now) is { } e && stack.Children.Count > 0 && stack.Children[0] is TextBlock titleLine)
+        {
+            stack.Children.RemoveAt(0);
+            var line = new DockPanel { LastChildFill = true };
+            var time = new TextBlock { Text = e, FontSize = 10, FontFamily = new FontFamily("Cascadia Mono, Consolas"), Foreground = Ink.Brush(Palette.White(0.45)), VerticalAlignment = VerticalAlignment.Center, Margin = new Thickness(8, 0, 0, 0) };
+            DockPanel.SetDock(time, Dock.Right);
+            line.Children.Add(time);
+            line.Children.Add(titleLine);
+            stack.Children.Insert(0, line);
+        }
         if (chips.Children.Count > 0) stack.Children.Add(chips);
 
         var dock = new DockPanel();
@@ -152,7 +172,7 @@ public sealed class IslandRowView : Border
 /// than hugging a corner of all that black.
 public sealed class IslandPillView : Grid
 {
-    private readonly IslandMascotView _mark = new() { Width = 18, Height = 18, Margin = new Thickness(0, 0, 8, 0) };
+    private readonly IslandMascotView _mark = new() { Height = 18, MarkHeight = 17, Margin = new Thickness(0, 0, 8, 0) };
     /// The picture as the renderer handed it, before `IslandMascot` decorated it.
     private ImageSource? _raw;
 
@@ -188,7 +208,7 @@ public sealed class IslandPillView : Grid
         row.Children.Add(_text);
         row.Children.Add(_badge);
         Children.Add(row);
-        _text.MaxWidth = IslandGeometry.PillWidth - 18 - 8 - 26 - 12;
+        _text.MaxWidth = IslandGeometry.PillWidth - 36 - 8 - 26 - 12; // room for the widest mark
         Height = IslandHost.PillHeight;
     }
 

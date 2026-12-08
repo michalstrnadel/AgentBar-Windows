@@ -18,6 +18,13 @@ public sealed class Sprite
     /// Shown while the agent is idle or done: frame 0 of the artwork.
     public ImageSource? Resting { get; init; }
     public double Fps { get; init; } = 11;
+    /// How tall the island draws it, in points (macOS `IconRenderer.fit`): 17 for the
+    /// animated mascots, 15 for a single mark. Its width follows the picture.
+    public double MarkHeight { get; init; } = 17;
+    /// The agent alone, for a one-line row: the mascot's own mark where the artwork
+    /// has one (Copilot's frames carry their working dots beside it), else `Resting`.
+    public ImageSource? Mark { get => _mark ?? Resting; init => _mark = value; }
+    private readonly ImageSource? _mark;
     public bool IsEmpty => Frames.Count == 0;
 }
 
@@ -72,23 +79,51 @@ public static class SpriteCatalog
             case Kind.Clawd:
             {
                 var frames = ArtCatalog.Frames("mascot", art.Name);
-                return new Sprite { Frames = frames, Loop = frames, Resting = frames.Count > 0 ? frames[0] : null, Fps = art.Fps };
+                var own = ArtCatalog.Get("mark", art.Name + "MascotMark");
+                return new Sprite { Frames = frames, Loop = frames, Resting = frames.Count > 0 ? frames[0] : null, Fps = art.Fps,
+                                    Mark = own is null ? null : Trim(own, widthOnly: false) };
             }
             case Kind.MarkFrames:
             {
                 var frames = ArtCatalog.Frames("mascot", art.Name);
                 if (frames.Count == 0) return new Sprite();
                 IReadOnlyList<ImageSource> loop = frames.Count > 1 ? frames.Skip(1).ToArray() : frames.ToArray();
-                return new Sprite { Frames = frames, Loop = loop, Resting = frames[0], Fps = art.Fps };
+                // The canvas keeps room for the working dots; at rest the mark is
+                // cropped to its own width (full height, so it keeps its scale).
+                return new Sprite { Frames = frames, Loop = loop, Resting = Trim(frames[0], widthOnly: true), Fps = art.Fps };
             }
             default:
             {
                 var mark = ArtCatalog.Get("mark", art.Name);
                 if (mark is null) return new Sprite();
-                ImageSource img = art.Kind == Kind.TintedMark ? Tint(mark, art.Brand) : mark;
-                return new Sprite { Frames = new[] { img }, Loop = new[] { img }, Resting = img, Fps = 1 };
+                var trimmed = Trim(mark, widthOnly: false);
+                ImageSource img = art.Kind == Kind.TintedMark ? Tint(trimmed, art.Brand) : trimmed;
+                return new Sprite { Frames = new[] { img }, Loop = new[] { img }, Resting = img, Fps = 1, MarkHeight = 15 };
             }
         }
+    }
+
+    /// Crops transparent margins (macOS `IconRenderer.trim` / `trimWidth`): a mark
+    /// drawn on a wide canvas would otherwise come out a sliver of the box it is fitted to.
+    internal static BitmapSource Trim(BitmapSource source, bool widthOnly)
+    {
+        var bmp = new FormatConvertedBitmap(source, PixelFormats.Bgra32, null, 0);
+        int w = bmp.PixelWidth, h = bmp.PixelHeight, stride = w * 4;
+        var px = new byte[h * stride];
+        bmp.CopyPixels(px, stride, 0);
+        int minX = w, minY = h, maxX = -1, maxY = -1;
+        for (var y = 0; y < h; y++)
+            for (var x = 0; x < w; x++)
+                if (px[y * stride + x * 4 + 3] > 5)
+                {
+                    if (x < minX) minX = x; if (x > maxX) maxX = x;
+                    if (y < minY) minY = y; if (y > maxY) maxY = y;
+                }
+        if (maxX < minX) return source;
+        if (widthOnly) { minY = 0; maxY = h - 1; }
+        var crop = new CroppedBitmap(bmp, new System.Windows.Int32Rect(minX, minY, maxX - minX + 1, maxY - minY + 1));
+        crop.Freeze();
+        return crop;
     }
 
     /// Recolour every pixel to the brand colour, keeping the source alpha — turns a
