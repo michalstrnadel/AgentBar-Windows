@@ -15,6 +15,10 @@ sections of this file from beside the exe; `Unreleased` is never shown as shippe
   centred as one group, the line is set in mono, and the count sits in a rounded badge.
   It is smaller too, 160 x 26: on the Mac the notch hides the top of the pill, on a bare
   Windows edge the whole 200 x 30 block showed and read as heavy.
+- **A click on the island's buttons always lands.** The island redraws its rows and
+  footer whenever a session ticks, about once a second while an agent works, and a click
+  whose press and release fell on two builds of the same button did nothing: the Keep PC
+  Awake cup answered only a right-click. Redraws now wait while a button is held.
 - **The welcome window fits a small screen.** Picking the island added two sections and
   pushed Quit and Close below the taskbar on a 768-pixel display. The sections scroll
   now, the buttons stay pinned at the bottom, and the window never hangs off the screen.

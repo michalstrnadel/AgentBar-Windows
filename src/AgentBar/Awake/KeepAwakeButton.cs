@@ -37,14 +37,21 @@ public sealed class KeepAwakeButton : UserControl
     };
     private readonly DateTimeOffset? end;
     private readonly SecondTicker ticker;
-    private DispatcherTimer? holdTimer;
-    private bool heldOpen;
-    private bool pressed;
+    // The press outlives the control. The island rebuilds its footer whenever a store
+    // ticks — about once a second while an agent works — so the cup that saw the mouse go
+    // down is often not the cup that sees it come up, and a press kept on the instance made
+    // a plain click do nothing (a right-click, which needs only the up, still worked).
+    private static DispatcherTimer? holdTimer;
+    private static bool heldOpen;
+    private static bool pressed;
+    /// The cup on screen now: a hold that outlives its control opens the menu on this one.
+    private static KeepAwakeButton? live;
     private readonly bool on;
 
     public KeepAwakeButton(bool on, bool paused, string toolTip, DateTimeOffset? countdownTo = null)
     {
         this.on = on;
+        live = this;
         end = countdownTo;
         ticker = new SecondTicker(Tick);
         // The break button's palette: quiet white when off, the accent when on, and yellow
@@ -127,8 +134,10 @@ public sealed class KeepAwakeButton : UserControl
         {
             holdTimer?.Stop();
             heldOpen = true;
-            ReleaseMouseCapture();
-            OpenMenu();
+            pressed = false;
+            var cup = live is { IsLoaded: true } l ? l : this;
+            cup.ReleaseMouseCapture();
+            cup.OpenMenu();
         };
         holdTimer.Start();
     }
@@ -142,7 +151,9 @@ public sealed class KeepAwakeButton : UserControl
         pressed = false;
         ReleaseMouseCapture();
         var p = e.GetPosition(this);
-        if (!wasPressed || heldOpen || p.X < 0 || p.Y < 0 || p.X > ActualWidth || p.Y > ActualHeight) return;
+        var wasHeld = heldOpen;
+        heldOpen = false;
+        if (!wasPressed || wasHeld || p.X < 0 || p.Y < 0 || p.X > ActualWidth || p.Y > ActualHeight) return;
         e.Handled = true;
         Clicked?.Invoke();
     }

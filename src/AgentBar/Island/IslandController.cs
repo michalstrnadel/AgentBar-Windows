@@ -47,6 +47,12 @@ public sealed partial class IslandController : IDisposable
     {
         _mascot = mascot;
         _panel.Content = _content;
+        _panel.PreviewMouseLeftButtonUp += (_, _) =>
+        {
+            // After the click has been handled, so the button the person pressed is the
+            // one that hears the release.
+            if (_renderDeferred) _panel.Dispatcher.BeginInvoke(Render, System.Windows.Threading.DispatcherPriority.Input);
+        };
         _host.Presentation = () => Presentations.Current(SurfacePrefs.Shared);
         _host.HideWhenEmpty = () => IslandVisibility.Prefs.HideWhenEmpty(SurfacePrefs.Shared);
         _host.HideWhenAway = () => IslandVisibility.Prefs.HideWhenAway(SurfacePrefs.Shared);
@@ -255,9 +261,22 @@ public sealed partial class IslandController : IDisposable
 
     // MARK: - Drawing
 
+    /// A redraw that arrived while a button on the panel was held down.
+    private bool _renderDeferred;
+
     private void Render()
     {
         if (!_started) return;
+        // Not under a press. Every redraw builds the rows and the footer anew, and the
+        // stores tick about once a second while an agent works: a click whose down and up
+        // landed on two different builds of the same button did nothing. The redraw waits
+        // for the button to come up (`PreviewMouseLeftButtonUp` below).
+        if (_panel.IsVisible && _panel.IsMouseOver && Mouse.LeftButton == MouseButtonState.Pressed)
+        {
+            _renderDeferred = true;
+            return;
+        }
+        _renderDeferred = false;
         var monitor = _monitor ?? Monitor();
         if (_host.Hidden || monitor is null)
         {
