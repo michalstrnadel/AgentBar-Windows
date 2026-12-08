@@ -2,6 +2,8 @@ using System;
 using System.IO;
 using System.Threading;
 using System.Windows;
+using AgentBar.Core.Home;
+using AgentBar.Core.Requests;
 using AgentBar.Stores;
 using AgentBar.Tray;
 
@@ -13,6 +15,7 @@ public partial class App : Application
 {
     private static Mutex? _instanceLock;
     private TrayController? _tray;
+    private AppHeartbeat? _heartbeat;
 
     protected override void OnStartup(StartupEventArgs e)
     {
@@ -22,9 +25,12 @@ public partial class App : Application
         _instanceLock = new Mutex(initiallyOwned: true, "AgentBar.SingleInstance", out var isNew);
         if (!isNew) { Shutdown(); return; }
 
-        Paths.EnsureDirectories();
-        // Record where we live so the hooks can relaunch us (Windows has no `open -b`).
-        try { File.WriteAllText(Paths.AppPathMarker, Environment.ProcessPath ?? ""); } catch { /* best effort */ }
+        EnsureDirectories();
+
+        // Tell the hooks somebody can answer (watcher.json, every 15 s), and record where
+        // we live so a hook can relaunch us (app-path; Windows has no `open -b`).
+        _heartbeat = new AppHeartbeat();
+        _heartbeat.Start();
 
         _tray = new TrayController();
         _tray.Start();
@@ -34,8 +40,19 @@ public partial class App : Application
         HookInstaller.InstallIfNeeded();
     }
 
+    private static void EnsureDirectories()
+    {
+        try { Directory.CreateDirectory(AgentBarHome.StateDir()); }
+        catch (IOException) { }
+        catch (UnauthorizedAccessException) { }
+        RequestStore.EnsurePrivateDirectory(AgentBarHome.RequestsDir());
+        RequestStore.EnsurePrivateDirectory(AgentBarHome.AnswersDir());
+    }
+
     protected override void OnExit(ExitEventArgs e)
     {
+        // Only while it is still ours: a CLI `watch` may have taken the heartbeat over.
+        _heartbeat?.Stop();
         _tray?.Dispose();
         _instanceLock?.Dispose();
         base.OnExit(e);

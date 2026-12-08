@@ -2,7 +2,7 @@ using System;
 using System.Collections.Generic;
 using System.Windows.Media;
 using System.Windows.Threading;
-using AgentBar.Models;
+using AgentBar.Core.Sessions;
 using AgentBar.Rendering;
 
 namespace AgentBar.Tray;

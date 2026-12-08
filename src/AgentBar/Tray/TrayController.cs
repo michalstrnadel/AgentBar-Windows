@@ -5,7 +5,8 @@ using System.Windows;
 using System.Windows.Controls;
 using Hardcodet.Wpf.TaskbarNotification;
 using AgentBar.Input;
-using AgentBar.Models;
+using AgentBar.Core.Requests;
+using AgentBar.Core.Sessions;
 using AgentBar.Rendering;
 using AgentBar.Stores;
 
@@ -68,8 +69,9 @@ public sealed class TrayController : IDisposable
     /// Called by an approval button: record the decision the blocking hook is waiting for.
     private void Answer(ApprovalRequest req, string behavior)
     {
-        var rule = behavior == "always" ? req.RuleSuggestionRaw : null;
-        AnswerWriter.Write(behavior, rule, req);
+        // "always" echoes Claude's own suggestion verbatim; with none, it is a one-shot allow.
+        var rule = behavior == "always" ? req.RuleSuggestion : null;
+        if (!AnswerWriter.Write(behavior, req, rule)) return; // not on disk: leave the card actionable
 
         // Drop the card immediately; the hook removes the request file on pickup and the
         // store's next refresh will confirm it's gone.

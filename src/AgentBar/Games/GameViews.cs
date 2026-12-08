@@ -2,7 +2,7 @@ using System;
 using System.IO;
 using System.Text.Json.Nodes;
 using AgentBar.Core.Games;
-using AgentBar.Stores;
+using AgentBar.Core.Home;
 
 namespace AgentBar.Games;
 
@@ -24,7 +24,7 @@ public static class GameViews
 /// and a write that fails leaves the score unrecorded rather than crashing a game.
 public sealed class GamePrefs : IPrefsStore
 {
-    public static GamePrefs Shared { get; } = new(Path.Combine(Paths.Root, "games.json"));
+    public static GamePrefs Shared { get; } = new(AgentBarHome.PathOf("games.json"));
 
     private readonly string _path;
     private readonly object _lock = new();
