@@ -38,7 +38,8 @@ internal sealed class TempHome : IDisposable
     /// COPILOT_HOME must never reach a pass, or a test would write into the person's
     /// real settings.
     public HookInstaller.Context Ctx(IEnumerable<string>? off = null, IEnumerable<string>? enabled = null,
-                                     string? node = "/opt/homebrew/bin/node", string? claudeVersion = null) => new()
+                                     string? node = "/opt/homebrew/bin/node", string? claudeVersion = null,
+                                     char? pluginDirSeparator = null) => new()
     {
         Home = Path,
         Environment = WiringEnvironment.EmptyEnvironment,
@@ -48,7 +49,7 @@ internal sealed class TempHome : IDisposable
         Enabled = (enabled ?? Array.Empty<string>()).ToHashSet(),
         ClaudeVersion = claudeVersion,
         // The platform's, as in the app: on Windows a drive letter would split on ':'.
-        PluginDirSeparator = System.IO.Path.PathSeparator,
+        PluginDirSeparator = pluginDirSeparator ?? System.IO.Path.PathSeparator,
     };
 
     /// The installer's own serializer, so "the file as it was" means the same bytes.

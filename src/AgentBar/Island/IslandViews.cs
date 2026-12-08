@@ -152,7 +152,7 @@ public sealed class IslandRowView : Border
 /// than hugging a corner of all that black.
 public sealed class IslandPillView : Grid
 {
-    private readonly IslandMascotView _mark = new() { Width = 20, Height = 20, Margin = new Thickness(0, 0, 8, 0) };
+    private readonly IslandMascotView _mark = new() { Width = 18, Height = 18, Margin = new Thickness(0, 0, 8, 0) };
     /// The picture as the renderer handed it, before `IslandMascot` decorated it.
     private ImageSource? _raw;
 
@@ -188,7 +188,7 @@ public sealed class IslandPillView : Grid
         row.Children.Add(_text);
         row.Children.Add(_badge);
         Children.Add(row);
-        _text.MaxWidth = IslandGeometry.PillWidth - 20 - 8 - 26 - 16;
+        _text.MaxWidth = IslandGeometry.PillWidth - 18 - 8 - 26 - 12;
         Height = IslandHost.PillHeight;
     }
 

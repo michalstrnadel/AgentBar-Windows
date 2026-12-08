@@ -13,6 +13,8 @@ sections of this file from beside the exe; `Unreleased` is never shown as shippe
   not be reached at all. The whole pill opens it now, after the same short dwell.
 - **The pill looks like the Mac's:** the mascot, the line and the session count are
   centred as one group, the line is set in mono, and the count sits in a rounded badge.
+  It is smaller too, 160 x 26: on the Mac the notch hides the top of the pill, on a bare
+  Windows edge the whole 200 x 30 block showed and read as heavy.
 - **The welcome window fits a small screen.** Picking the island added two sections and
   pushed Quit and Close below the taskbar on a 768-pixel display. The sections scroll
   now, the buttons stay pinned at the bottom, and the window never hangs off the screen.

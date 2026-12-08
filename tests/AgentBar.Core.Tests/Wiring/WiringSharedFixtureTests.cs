@@ -92,7 +92,7 @@ public class WiringSharedFixtureTests
             using var home = new TempHome("agentbar-fixture");
             foreach (var (rel, text) in files) home.Put(rel, text);
             // The fixture's plugin-dir lists are `:`-separated (TempHome.Ctx says so).
-            HookInstaller.RunPass(home.Ctx(off: new[] { agent }), preview: false, only: agent);
+            HookInstaller.RunPass(home.Ctx(off: new[] { agent }, pluginDirSeparator: ':'), preview: false, only: agent);
 
             foreach (var (rel, wantNode) in c["expect"]!.AsObject())
             {

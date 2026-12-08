@@ -140,7 +140,9 @@ public sealed class IslandHost
     public const int MaxRows = 6;
     public const double ExpandedWidth = 460;
     /// Deliberately small. The collapsed island is a glance, not a panel.
-    public const double PillHeight = 30;
+    /// Smaller than the Mac's 30: there the top of the pill hides behind the notch and the
+    /// menu bar, and only its chin shows; flush with a bare Windows edge all of it shows.
+    public const double PillHeight = 26;
     /// Hover intent, not hover: the pill sits where title bars get clicked, and a panel
     /// that unfolds for every drive-by looks like a bug. A short dwell filters those out
     /// without being felt by anyone who actually aims at it.

@@ -246,7 +246,9 @@ public static class IslandGeometry
     /// The collapsed pill's width. One fixed width, always: sizing it to the content made
     /// it resize with every rotating verb — a wobble in the corner of the eye that read
     /// as the island opening and closing all day.
-    public const double PillWidth = 200;
+    /// 160, not the Mac's 200 for the same reason as `IslandHost.PillHeight`: what shows of
+    /// the Mac's pill is the notch's width, and a whole 200 x 30 block read as heavy.
+    public const double PillWidth = 160;
 
     /// How tall the zone is that means "open the island": the pill itself, flush with the
     /// top edge. It was once a 4 px strip along the edge only, so that the pill — which
