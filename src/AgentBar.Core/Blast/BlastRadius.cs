@@ -180,9 +180,27 @@ public static class BlastRadius
         if (inline is not null) found.Add(Make(Kind.InlineCode, $"{name} {inline}"));
         else if (InlineCommands.Contains(name)) found.Add(Make(Kind.InlineCode, name));
         foreach (var word in args)
-            if (RuleEngine.LooksLikePath(word) && !word.StartsWith('-') && !(SlashSwitches.Contains(name) && IsCmdSwitch(word)))
+        {
+            if (word.StartsWith('-')) continue;
+            if (RuleEngine.LooksLikePath(word) && !(SlashSwitches.Contains(name) && IsCmdSwitch(word)))
                 found.AddRange(PathChips(word, cwd));
+            // `type .env` names a credential in the working folder without a separator;
+            // it is no less a secret for that (macOS 1.68.2).
+            else if (IsSecretName(word))
+                found.Add(Make(Kind.Secrets));
+        }
         return found;
+    }
+
+    /// A bare file name that names a credential: `.env`, `.env.local`, `id_rsa`,
+    /// `server.pem`, `credentials.json`. A word with no dot (`credentials`) is more
+    /// often a subcommand or prose than a file, so it needs one.
+    public static bool IsSecretName(string word)
+    {
+        if (string.IsNullOrEmpty(word) || word.Contains('=') || !(word.Contains('.') || word.StartsWith("id_", StringComparison.Ordinal)))
+            return false;
+        var probe = "/" + word;
+        return SecretPaths.Any(p => probe.Contains(p, StringComparison.OrdinalIgnoreCase));
     }
 
     /// Windows' own commands, whose options are written `/c`, `/q`, `/s:x`. Only for

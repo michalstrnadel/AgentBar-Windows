@@ -90,6 +90,19 @@ public class BlastRadiusTests
     }
 
     [Fact]
+    public void BareSecretFileNamesAreNamed()
+    {
+        Assert.Equal(new[] { K.Secrets }, Kinds("cat .env"));
+        Assert.Contains(K.Secrets, Kinds("cat .env.local"));
+        Assert.Contains(K.Secrets, Kinds("cp id_rsa backup"));
+        Assert.Contains(K.Secrets, Kinds("cat credentials.json"));
+        Assert.Empty(Kinds("git credential fill"));
+        Assert.Empty(Kinds("echo credentials"));
+        Assert.Empty(Kinds("cat README.md"));
+        Assert.Empty(Kinds("export FOO=.env"));
+    }
+
+    [Fact]
     public void AnAgentEditingItsOwnLeashIsHigh()
     {
         Assert.Contains(K.AgentConfig, Kinds("cat ok > ~/.claude/settings.json"));
