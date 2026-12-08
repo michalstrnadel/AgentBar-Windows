@@ -26,8 +26,12 @@ const resolveCli = () => {
 // that lives as long as Cline (the extension host, or the `cline` CLI), not the
 // shell. Walk up past any shell to the first process that is not one.
 const SHELLS = /^-?(sh|bash|dash|zsh|ksh|mksh)$/;
+// Windows has no `ps` (Git Bash's answers in MSYS pids, not Windows ones) and no
+// /proc, and walking the tree there would cost a PowerShell or WMI spawn per event:
+// the direct parent is the honest answer, as it is wherever `ps` fails.
 const agentPid = () => {
   let pid = process.ppid;
+  if (process.platform === "win32") return pid;
   for (let i = 0; i < 4 && pid > 1; i++) {
     let out = "";
     try { out = cp.execFileSync("ps", ["-o", "ppid=,comm=", "-p", String(pid)], { encoding: "utf8", timeout: 1000 }).trim(); }

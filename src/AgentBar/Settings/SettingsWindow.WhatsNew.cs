@@ -34,6 +34,7 @@ public sealed partial class SettingsWindow
         _watching = true;
         UpdateChecker.Shared.Changed += OnUpdateChanged;
         ReleaseNotes.Changed += OnNotesChanged;
+        WatchQuota(true);
     }
 
     private void StopWatching()
@@ -42,6 +43,7 @@ public sealed partial class SettingsWindow
         _watching = false;
         UpdateChecker.Shared.Changed -= OnUpdateChanged;
         ReleaseNotes.Changed -= OnNotesChanged;
+        WatchQuota(false);
         _freshNotes.Clear();
     }
 

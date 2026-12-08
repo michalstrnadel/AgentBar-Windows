@@ -2,24 +2,28 @@ using System;
 using System.Collections.Generic;
 using System.Runtime.InteropServices;
 using System.Windows.Interop;
+using AgentBar.Core.Surfaces;
+using AgentBar.Surfaces;
 
 namespace AgentBar.Input;
 
-/// One global shortcut: Win32 modifiers (MOD_ALT 1, MOD_CONTROL 2, MOD_SHIFT 4, MOD_WIN 8)
-/// and a virtual-key code, with the words the UI shows for it.
+/// One global shortcut as the app registers it: Win32 modifiers and a virtual-key code,
+/// with the words the UI shows. The chords are Core's (`ShortcutCombos`): a default for
+/// each, or what the person recorded in Settings ▸ Shortcuts. Read fresh on every use, so
+/// a recorded chord shows everywhere at once.
 public readonly record struct KeyCombo(uint Modifiers, uint Key, string Display)
 {
-    public const uint Alt = 0x0001, Control = 0x0002, Shift = 0x0004, Win = 0x0008;
-
-    /// The global Allow / Deny chord (macOS ⌃⌥⌘A / ⌃⌥⌘D).
-    public static readonly KeyCombo Allow = new(Control | Alt, 0x41, "Ctrl+Alt+A");
-    public static readonly KeyCombo Deny = new(Control | Alt, 0x44, "Ctrl+Alt+D");
+    /// The global Allow / Deny chord (macOS ⌥⌘A / ⌥⌘D).
+    public static KeyCombo Allow => Of(ShortcutCombos.Allow(SurfacePrefs.Shared));
+    public static KeyCombo Deny => Of(ShortcutCombos.Deny(SurfacePrefs.Shared));
     /// The island's approval queue.
-    public static readonly KeyCombo Queue = new(Control | Alt, 0x51, "Ctrl+Alt+Q");
-    /// The launcher (later wave).
-    public static readonly KeyCombo Launch = new(Control | Alt, 0x20, "Ctrl+Alt+Space");
+    public static KeyCombo Queue => Of(ShortcutCombos.Queue(SurfacePrefs.Shared));
+    /// Open the launcher (`LauncherPanel`).
+    public static KeyCombo Launch => Of(ShortcutCombos.Launch(SurfacePrefs.Shared));
     /// Keep the PC awake (macOS ⌃⌥⌘K).
-    public static readonly KeyCombo KeepAwake = new(Control | Alt, 0x4B, "Ctrl+Alt+K");
+    public static KeyCombo KeepAwake => Of(ShortcutCombos.Awake(SurfacePrefs.Shared));
+
+    public static KeyCombo Of(ShortcutCombo c) => new(c.Modifiers, c.Key, c.Display);
 }
 
 /// System-wide shortcuts via Win32 RegisterHotKey, delivered to a message-only window.
@@ -49,20 +53,20 @@ public sealed class HotKeyCenter : IDisposable
         return true;
     }
 
+    /// Release every registration without forgetting the configuration — used while a
+    /// Settings recorder captures keys, so pressing the current chord records it instead
+    /// of firing an answer. `Shortcuts.Apply` registers them again.
+    public void Suspend()
+    {
+        if (_source is null) return;
+        foreach (var id in _actions.Keys) UnregisterHotKey(_source.Handle, id);
+        _actions.Clear();
+    }
+
     public void Unregister(int id)
     {
         if (_source is null || !_actions.Remove(id)) return;
         UnregisterHotKey(_source.Handle, id);
-    }
-
-    /// The old two-key switch, kept for callers that only know Allow / Deny.
-    public void SetEnabled(bool enabled, Action allow, Action deny)
-    {
-        Unregister(1);
-        Unregister(2);
-        if (!enabled) return;
-        Register(1, KeyCombo.Allow, allow);
-        Register(2, KeyCombo.Deny, deny);
     }
 
     private void EnsureSource()

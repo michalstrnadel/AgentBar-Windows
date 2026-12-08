@@ -46,6 +46,7 @@ public sealed partial class SettingsWindow
 
     // Shortcuts
     private AwakeSwitch _awakeShortcut = null!;
+    private readonly Dictionary<string, ShortcutRecorder> _recorders = new();
 
     // Usage
     private TextBox _budget = null!;
@@ -129,6 +130,36 @@ public sealed partial class SettingsWindow
             _keepAwake.Reload();
             Changed();
         });
+
+        foreach (var (key, fallback) in ShortcutCombos.All)
+        {
+            var recorder = new ShortcutRecorder(key, fallback);
+            var mine = recorder;
+            recorder.Others = () => _recorders.Values.Where(r => r != mine).Select(r => r.Combo);
+            recorder.CaptureChanged += (r, capturing) =>
+            {
+                if (capturing)
+                {
+                    // One recorder at a time, and while one listens the current chord
+                    // must reach it, not the global shortcut.
+                    foreach (var other in _recorders.Values) if (other != r) other.Cancel();
+                    Shortcuts.Live?.Suspend();
+                }
+                else Shortcuts.Live?.Apply();
+            };
+            recorder.Recorded += () =>
+            {
+                _keepAwake.ShortcutText = KeyCombo.KeepAwake.Display;
+                _keepAwake.Reload();
+                // Re-registers the new chord, and redraws every place that names one.
+                SurfacePrefs.NotifyChanged();
+            };
+            _recorders[key] = recorder;
+        }
+        // A capture abandoned by leaving the window must not keep the shortcuts released.
+        Deactivated += (_, _) => { foreach (var r in _recorders.Values) r.Cancel(); };
+
+        BuildQuotaControls();
 
         _budget = new TextBox
         {
@@ -262,24 +293,25 @@ public sealed partial class SettingsWindow
 
     private FrameworkElement ShortcutsPage()
     {
-        TextBlock Combo(KeyCombo c) => SettingsChrome.Title(c.Display, 12.5);
+        FrameworkElement Combo(string key) => _recorders[key];
         return Column(
             SettingsChrome.Card(
                 ToggleRow(SettingsToggles.ApprovalShortcut),
-                SettingsChrome.Row("Allow", null, Combo(KeyCombo.Allow)),
-                SettingsChrome.Row("Deny", null, Combo(KeyCombo.Deny))),
+                SettingsChrome.Row("Allow", null, Combo(ShortcutCombos.AllowKey)),
+                SettingsChrome.Row("Deny", null, Combo(ShortcutCombos.DenyKey))),
             SettingsChrome.Card(
                 ToggleRow(SettingsToggles.QueueShortcut),
-                SettingsChrome.Row("Open the queue", null, Combo(KeyCombo.Queue))),
+                SettingsChrome.Row("Open the queue", null, Combo(ShortcutCombos.QueueKey))),
             SettingsChrome.Card(
                 ToggleRow(SettingsToggles.LauncherShortcut),
-                SettingsChrome.Row("Open the launcher", null, Combo(KeyCombo.Launch))),
+                SettingsChrome.Row("Open the launcher", null, Combo(ShortcutCombos.LaunchKey))),
             SettingsChrome.Card(
                 SettingsChrome.Row("Keep PC Awake", "The cup in the island's footer, from anywhere: on with your last mode, or off.", _awakeShortcut),
-                SettingsChrome.Row("Turn it on or off", null, Combo(KeyCombo.KeepAwake))),
+                SettingsChrome.Row("Turn it on or off", null, Combo(ShortcutCombos.AwakeKey))),
             SettingsChrome.Header("Each is off until switched on here: a key that answers a request or changes how the PC "
                                   + "sleeps, from anywhere, is something to choose, never something to discover. "
-                                  + "The keys themselves are fixed in this version."));
+                                  + "Click a chord to record another; it needs Ctrl, Alt or Win. A chord another app "
+                                  + "already holds cannot be registered."));
     }
 
     private FrameworkElement UsagePage()
@@ -287,7 +319,9 @@ public sealed partial class SettingsWindow
         var dollar = SettingsChrome.Caption("$");
         return Column(
             SettingsChrome.Header("What each provider has left is read by the usage meter, under the island's ⋯ and in the "
-                                  + "tray menu. Codex and Copilot are read off this PC."),
+                                  + "tray menu."),
+            QuotaCard(),
+            SettingsChrome.Header("Codex and Copilot need none of this — both are read off this PC."),
             SettingsChrome.Card(
                 // Titled alone, like the quiet flag: the field is wider than the switch
                 // the caption column leaves room for.
@@ -355,6 +389,9 @@ public sealed partial class SettingsWindow
         SettingsChrome.Select(_quiet, QuietWatch.Read(d));
         _autostart.On = Autostart.Enabled;
         _awakeShortcut.On = KeepAwakePrefs.Shortcut();
+        foreach (var r in _recorders.Values) r.Reload();
+        SyncQuota();
+        _keepAwake.ShortcutText = KeyCombo.KeepAwake.Display;
         _budget.Text = SettingsChoices.BudgetField(SettingsChoices.Budget());
         if (_exportRange.SelectedIndex < 0) _exportRange.SelectedIndex = 2;
         _modBand.On = ModBandPrefs.IsOn();

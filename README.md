@@ -22,7 +22,7 @@ It is a port of [AgentBar for macOS](https://github.com/michalstrnadel/AgentBar)
 Windows can't do.
 
 > **Status: not yet run on Windows.** The app compiles. Its logic sits in a separate
-> library covered by 1806 tests, and the hook scripts pass the macOS test suites. Nobody
+> library covered by 1902 tests, and the hook scripts pass the macOS test suites. Nobody
 > has started it on a real Windows PC yet; a Windows 11 ARM VM test is next. Expect the
 > first run to turn up bugs. If you try it, please
 > [open an issue](https://github.com/michalstrnadel/AgentBar-Windows/issues) with what
@@ -57,6 +57,12 @@ Screenshots will be added once the VM test passes.
   pointer.
 - **Hide the island** when nothing is running, or while you're away. Push the pointer
   to the top edge to peek. Anything waiting on you keeps it up.
+- **While you were away**: back at the PC, the pill says what happened ("away · 3 done ·
+  1 waiting") and the open island says it in full.
+- **Clawd reacts** once you switch on "Let the mascot react": in the island his eyes
+  follow the pointer and look toward a session waiting on you, a click on a row's mark
+  pokes him, he waves when AgentBar starts and sparkles when a long task ends. With
+  Windows' animations off he keeps still.
 
 ### Approvals
 
@@ -75,7 +81,7 @@ Screenshots will be added once the VM test passes.
   denies with a note, A always-allows where that is offered, and Esc hands the keyboard
   back.
 - **Global Allow / Deny**: Ctrl+Alt+A and Ctrl+Alt+D answer the newest request from any
-  app. Off until switched on.
+  app. Off until switched on. Every shortcut can be re-recorded in Settings ▸ Shortcuts.
 - **Keystroke approval** for agents with no decision hook. AgentBar brings the session's
   terminal forward and sends the approval key, but only while that window is in front.
 - **Try an approval** in the welcome window: a made-up request you answer before any
@@ -135,8 +141,11 @@ Screenshots will be added once the VM test passes.
 - A meter per provider, showing how much is spent and how much is left. When a window
   runs out before it resets, the meter says when: "out ~15:40".
 - Codex's 5-hour and weekly windows come from its own files. Copilot's spend comes from
-  its session store, through the SQLite that ships with Windows. Claude's quota has no
-  switch in Settings yet (see [PARITY.md](PARITY.md)).
+  its session store, through the SQLite that ships with Windows.
+- **Claude's quota**, off until you switch it on in Settings ▸ Usage: AgentBar asks
+  Anthropic every five minutes with Claude Code's own login on this PC, or a token you
+  paste with **Use a token…** (kept encrypted for your Windows account). There is no
+  claude.ai sign-in window on Windows (see [PARITY.md](PARITY.md#platform-gaps)).
 - **Budget**: a session that costs more than the amount you set turns its cost chip
   amber. It only flags; nothing stops.
 
@@ -193,11 +202,21 @@ Screenshots will be added once the VM test passes.
 | Qwen Code | working / done / failed | no | `%USERPROFILE%\.qwen\settings.json` |
 | OpenCode | working / approval / done / failed | no, observe-only | plugin in `%USERPROFILE%\.config\opencode\plugins\` |
 | Google Antigravity | working / done | keystroke | `%USERPROFILE%\.gemini\antigravity{,-cli}\hooks.json` |
-| Devin | shown if something writes its rows | no | none: the macOS cloud poller is not ported |
+| Devin | shown if something writes its rows | no | none: the optional cloud poller in `scripts/cloud/` writes Devin, Cursor cloud and Codex cloud rows |
+
+Antigravity's chat-only turns and `agy` CLI sessions fire no hook, so AgentBar also reads
+its turn transcripts under `%USERPROFILE%\.gemini\antigravity{,-cli}\brain`.
 
 Any other tool can join through the file protocol. The `aider`, `goose`, `cline` and `amp`
-bridges and the `agentbar` CLI in `scripts/` are copied from macOS and wired by hand.
-They are untested on Windows.
+bridges and the `agentbar` CLI in `scripts/` come from macOS, run no `ps` on Windows, and
+are wired by hand. They are untested on Windows.
+
+**The Claude Code mod** (`scripts/mods/claude`) ships beside the exe and is copied to
+`%USERPROFILE%\.agentbar\mods\claude` on every launch, and Claude Code loads it only
+once you switch on "Claude Code mod" in Settings ▸ Agents. It observes only: it records
+what Claude Code allowed or refused without asking you, and its context and rate-limit
+figures. The band switch in Settings ▸ Claude Code adds one line above the prompt while
+another session waits on you.
 
 ## Requirements
 
@@ -246,7 +265,7 @@ and the Core tests run:
 ```sh
 dotnet build AgentBar.sln -c Release
 dotnet test tests/AgentBar.Core.Tests
-./scripts/test/permission-hook-test.sh    # and bridge-hooks-, opencode-plugin-, contract-test.sh
+./scripts/test/permission-hook-test.sh    # and bridge-hooks-, opencode-plugin-, contract-, mod-test.sh
 ```
 
 `.github/workflows/build.yml` runs the Core tests and `build.ps1` on `windows-latest`. It
@@ -276,7 +295,7 @@ the agent's own terminal prompt appears exactly as before. Details:
 
 - **Local.** Everything lives in `%USERPROFILE%\.agentbar`. No telemetry, no account.
   The only network traffic is the update check against GitHub Releases, plus ntfy if you
-  switch on phone approvals.
+  switch on phone approvals and api.anthropic.com if you switch on Claude's quota.
 - **Nothing answers by itself** except a rule you typed in Settings ▸ Rules. A rule is
   never derived from what an agent produced. Every firing writes a row naming the rule.
   Before an approving rule speaks, the live command is checked again. Anything the check

@@ -1,6 +1,7 @@
 using System;
 using System.Windows;
 using System.Windows.Controls;
+using System.Windows.Media;
 using AgentBar.Core.Extras;
 using AgentBar.Core.Settings;
 using AgentBar.Decisions;
@@ -14,8 +15,9 @@ namespace AgentBar.Settings;
 /// The page only stores the relay's own preferences (`PhoneRelayPrefs`) and asks the relay to re-read them;
 /// the relay itself is `PhoneRelayHost`, reached through `SettingsSeams.Extras`.
 ///
-/// macOS draws a QR code of the subscribe link. The BCL has no QR generator and no new
-/// package may come in, so the link is shown as text with a copy button (Platform gap).
+/// Like macOS, the subscribe link is drawn as a QR code to scan with the phone
+/// (`QrCode` in Core: byte mode, level M, no package), beside the link as text with a
+/// copy button.
 public sealed class PhonePage : UserControl
 {
     private const string Untested = "A notification with one button proves the whole path.";
@@ -28,6 +30,7 @@ public sealed class PhonePage : UserControl
     private readonly TextBlock _topic = SettingsChrome.Title("", 12.5);
     private readonly TextBlock _link = SettingsChrome.Caption("");
     private readonly TextBlock _server = SettingsChrome.Caption("");
+    private readonly QrView _qr = new();
     private readonly Button _test;
     private readonly TextBlock _result = SettingsChrome.Caption(Untested);
     private bool _reloading;
@@ -53,6 +56,12 @@ public sealed class PhonePage : UserControl
         subscribe.Children.Add(SettingsChrome.Caption(
             "Install ntfy on your phone and open this link there, or subscribe to the topic below."));
         subscribe.Children.Add(_link);
+        subscribe.VerticalAlignment = VerticalAlignment.Center;
+        var scan = new DockPanel { LastChildFill = true };
+        _qr.Margin = new Thickness(0, 4, 14, 4);
+        DockPanel.SetDock(_qr, Dock.Left);
+        scan.Children.Add(_qr);
+        scan.Children.Add(subscribe);
         var topicRow = SettingsChrome.Line(_topic, SettingsChrome.Horizontal(
             SettingsChrome.SmallButton("Copy Link", CopyLink),
             SettingsChrome.SmallButton("Copy Topic", CopyTopic),
@@ -67,7 +76,7 @@ public sealed class PhonePage : UserControl
                 "Allow comes only with a command short enough to read whole. Off: who waits where, and Deny.",
                 _command)));
         stack.Children.Add(SettingsChrome.Card(
-            SettingsChrome.CustomRow(subscribe, 60),
+            SettingsChrome.CustomRow(scan, 60),
             SettingsChrome.CustomRow(topicRow),
             LiveRow("Server", _server, SettingsChrome.SmallButton("Change…", ChangeServer)),
             LiveRow("Try the way there and back", _result, _test)));
@@ -101,6 +110,7 @@ public sealed class PhonePage : UserControl
             _topic.Text = topic;
             var server = PhoneRelayPrefs.Server(d);
             _link.Text = PhoneRelay.SubscribeLink(server, topic);
+            _qr.Show(_link.Text);
             var host = PhoneRelay.ServerUrl(server)?.Host ?? "not set";
             _server.Text = host + (SettingsSeams.Extras.PhoneHasToken ? " · with a token" : "");
             _when.IsEnabled = enabled;
@@ -247,6 +257,61 @@ public sealed class PhonePage : UserControl
             stack.Children.Add(buttons);
             Content = stack;
             Loaded += (_, _) => _server.Focus();
+        }
+    }
+
+    /// The subscribe link as a QR code: black on white whatever the theme (a phone
+    /// camera reads dark modules on light), a four-module quiet zone, every module
+    /// snapped to whole device pixels. Collapsed when there is no link or it is too long
+    /// for the encoder; the text beside it still carries it.
+    private sealed class QrView : FrameworkElement
+    {
+        private const int Quiet = 4;
+        private const double Side = 132;
+        private QrCode? _code;
+
+        public QrView()
+        {
+            Width = Side;
+            Height = Side;
+            SnapsToDevicePixels = true;
+            RenderOptions.SetEdgeMode(this, EdgeMode.Aliased);
+            Visibility = Visibility.Collapsed;
+        }
+
+        public void Show(string link)
+        {
+            _code = string.IsNullOrEmpty(link) ? null : QrCode.Encode(link);
+            Visibility = _code is null ? Visibility.Collapsed : Visibility.Visible;
+            ToolTip = _code is null ? null : "Scan with your phone's camera or the ntfy app";
+            InvalidateVisual();
+        }
+
+        protected override void OnRender(DrawingContext dc)
+        {
+            if (_code is not { } q) return;
+            var cells = q.Size + 2 * Quiet;
+            var scale = VisualTreeHelper.GetDpi(this).DpiScaleX;
+            // Whole device pixels per module, so no module blurs into its neighbour.
+            var module = Math.Max(1, Math.Floor(Side * scale / cells)) / scale;
+            var drawn = module * cells;
+            var origin = Math.Round((Side - drawn) / 2 * scale) / scale;
+            dc.DrawRectangle(Brushes.White, null, new Rect(origin, origin, drawn, drawn));
+            var geometry = new StreamGeometry();
+            using (var g = geometry.Open())
+                for (var y = 0; y < q.Size; y++)
+                    for (var x = 0; x < q.Size; x++)
+                    {
+                        if (!q[y, x]) continue;
+                        var left = origin + (x + Quiet) * module;
+                        var top = origin + (y + Quiet) * module;
+                        g.BeginFigure(new Point(left, top), true, true);
+                        g.LineTo(new Point(left + module, top), false, false);
+                        g.LineTo(new Point(left + module, top + module), false, false);
+                        g.LineTo(new Point(left, top + module), false, false);
+                    }
+            geometry.Freeze();
+            dc.DrawGeometry(Brushes.Black, null, geometry);
         }
     }
 }

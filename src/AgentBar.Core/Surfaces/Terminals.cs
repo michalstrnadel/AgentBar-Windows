@@ -139,7 +139,7 @@ public static class TerminalFocusRules
 /// The decisions behind a posted keystroke, with no input sent and no window asked:
 /// which window has to be in front, what each key becomes on the wire, and — before
 /// every key — whether to send it now, wait, or give up and leave the prompt to the
-/// human. `KeystrokeApprover` is the thin shell that feeds it the live foreground window
+/// human. `WindowsSurfacePlatform` (macOS `KeystrokeApprover`) is the thin shell that feeds it the live foreground window
 /// and modifier state and sends what it says.
 ///
 /// The invariant everything here serves: **a key never lands in the wrong window, and

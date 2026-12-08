@@ -12,7 +12,7 @@ namespace AgentBar.Core.Extras;
 ///
 /// Two rules shape everything here.
 ///
-/// **The prompt is never typed as keystrokes.** `KeystrokeApprover` exists for a couple
+/// **The prompt is never typed as keystrokes.** Keystroke approval exists for a couple
 /// of fixed approval keys under strict foreground checks; synthesising arbitrary text
 /// into whatever happens to be in front is a foot-gun with somebody else's shell on the
 /// other end. The prompt goes in as an argument, through one escaper, or it does not go

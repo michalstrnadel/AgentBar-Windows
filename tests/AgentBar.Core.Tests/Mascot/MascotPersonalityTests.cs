@@ -7,8 +7,7 @@ namespace AgentBar.Core.Tests.Mascot;
 
 /// The island mascot's small signs of life. Everything here runs against the pure
 /// decisions with the clock passed in; nothing touches a panel or a timer.
-/// (The eye and claw searches on the real sprite — MascotEyes — are not ported
-/// here; they belong with the icon renderer.)
+/// (The eye and claw searches on the real sprite are in `MascotEyesTests`.)
 public class MascotPersonalityTests
 {
     // MARK: - Switch

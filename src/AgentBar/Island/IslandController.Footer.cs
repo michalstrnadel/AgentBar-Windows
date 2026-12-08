@@ -164,7 +164,7 @@ public sealed partial class IslandController
         menu.Items.Add(yourDay);
         // The launcher: without this row an Island-only user reached it only by a chord
         // that is off by default, or by a link.
-        var newTask = new MenuItem { Header = "New Task…", InputGestureText = Seams.Windows.LauncherShortcutEnabled ? "Ctrl+Alt+Space" : "" };
+        var newTask = new MenuItem { Header = "New Task…", InputGestureText = Seams.Windows.LauncherShortcutEnabled ? AgentBar.Input.KeyCombo.Launch.Display : "" };
         newTask.Click += (_, _) => Seams.Windows.ShowLauncher();
         menu.Items.Add(newTask);
         // Island only: the tray has nowhere to play it.

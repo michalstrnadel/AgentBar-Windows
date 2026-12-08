@@ -55,17 +55,17 @@ public sealed class IslandApprovalView : StackPanel
         var past = plan is null ? Seams.Ledger.Past(request, cwd, request.RuleSuggestion is not null) : ApprovalPast.None;
         if (past.Hint is { } hint) Children.Add(Text(hint, 11, IslandInk.Quiet));
 
-        var deny = Button(plan is not null ? "Keep planning" : "Deny", shortcutsOn ? "Ctrl+Alt+D" : null, prominent: false, () => _onChoose("deny"));
+        var deny = Button(plan is not null ? "Keep planning" : "Deny", shortcutsOn ? AgentBar.Input.KeyCombo.Deny.Display : null, prominent: false, () => _onChoose("deny"));
         var hold = plan is null ? HoldClock.Duration(MenuModel.Severity(chips), HoldClock.Enabled(SurfacePrefs.Shared)) : 0;
         FrameworkElement allow;
         if (hold > 0)
         {
-            _holdButton = new HoldButton("Allow", shortcutsOn ? "Ctrl+Alt+A" : null, hold, () => _onChoose("allow"));
+            _holdButton = new HoldButton("Allow", shortcutsOn ? AgentBar.Input.KeyCombo.Allow.Display : null, hold, () => _onChoose("allow"));
             allow = _holdButton;
         }
         else
         {
-            _allowPlain = Button(plan is not null ? "Approve plan" : "Allow", shortcutsOn ? "Ctrl+Alt+A" : null, prominent: true, () => _onChoose("allow"));
+            _allowPlain = Button(plan is not null ? "Approve plan" : "Allow", shortcutsOn ? AgentBar.Input.KeyCombo.Allow.Display : null, prominent: true, () => _onChoose("allow"));
             allow = _allowPlain;
         }
         if (plan is not null)
