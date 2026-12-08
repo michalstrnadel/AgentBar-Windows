@@ -8,11 +8,22 @@ sections of this file from beside the exe; `Unreleased` is never shown as shippe
 
 ### Fixed
 
+- **Space Bugs, Bug Hunt and the Office play while an agent works.** The island took
+  the game out and put it back on every redraw, about once a second with an agent
+  working; that stopped the game's clock and took its keyboard, so Space started a
+  round and then nothing moved. The game now stays put.
+- **No session update is lost.** Hooks write a row by renaming a temp file over it,
+  and on Windows that rename failed whenever AgentBar was reading the row at the same
+  moment: the update vanished and a `.tmp` file stayed behind, so a turn could stay
+  invisible ("No active sessions" while Claude was thinking). AgentBar now reads rows
+  so a rename may land meanwhile, and the hooks retry a refused rename for a moment.
+- **What's New says when there is no release yet** instead of "The check failed".
+- **All releases on GitHub and the links in What's New open this repository**, not
+  the macOS one.
 - **The CLI recognizes stable Node.js paths on Windows.** `agentbar doctor` and
   the generated commands use a stable path when it resolves to the running Node.js
   interpreter. If none matches, the diagnostic gives Windows setup instructions
   — thanks @MentalOfCrow (#12).
-
 - **The island opens when you point at it.** Only a 4-pixel strip along the top edge
   opened it, so pointing at the pill did nothing, and inside a VM window the edge could
   not be reached at all. The whole pill opens it now, after the same short dwell.

@@ -1,3 +1,4 @@
+using System.IO;
 using System.Text.Json;
 
 namespace AgentBar.Core.Json;
@@ -24,9 +25,21 @@ public static class JsonRead
     /// The file's JSON, or null when it cannot be read or parsed.
     public static JsonDocument? ParseFile(string path)
     {
-        try { return Parse(File.ReadAllBytes(path)); }
+        try { return Parse(ReadShared(path)); }
         catch (IOException) { return null; }
         catch (UnauthorizedAccessException) { return null; }
+    }
+
+    /// The whole file, opened so a writer may rename over it meanwhile. Hooks write a
+    /// row by renaming a temp file over it; on Windows `File.ReadAllBytes` shares only
+    /// Read, and a rename that landed while the poll read the row failed, left a
+    /// `.tmp` behind and lost the update (a turn that never showed as thinking).
+    public static byte[] ReadShared(string path)
+    {
+        using var fs = new FileStream(path, FileMode.Open, FileAccess.Read, FileShare.ReadWrite | FileShare.Delete);
+        using var ms = new MemoryStream(fs.CanSeek ? (int)Math.Min(fs.Length, int.MaxValue) : 0);
+        fs.CopyTo(ms);
+        return ms.ToArray();
     }
 
     /// `o[key]`, or null when `o` is not an object or has no such key.

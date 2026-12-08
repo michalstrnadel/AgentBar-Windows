@@ -138,7 +138,7 @@ public sealed record ApprovalRequest
     public static ApprovalRequest? FromFile(string path)
     {
         byte[] data;
-        try { data = File.ReadAllBytes(path); }
+        try { data = JsonRead.ReadShared(path); }
         catch (IOException) { return null; }
         catch (UnauthorizedAccessException) { return null; }
         return FromBytes(Path.GetFileName(path), data);

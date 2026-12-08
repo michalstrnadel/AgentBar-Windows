@@ -7,6 +7,22 @@
 // Event-to-state mapping ported from AI Status Notifier (proven in daily use).
 
 const fs = require("fs");
+
+// Windows refuses a rename over a file another process has open without delete
+// sharing (EPERM / EBUSY / EACCES). Try again for a moment, then drop the temp
+// file rather than leave it behind.
+function renameOver(tmp, file) {
+  for (let i = 0; ; i++) {
+    try { fs.renameSync(tmp, file); return; } catch (e) {
+      if (i >= 20 || !["EPERM", "EBUSY", "EACCES"].includes(e && e.code)) {
+        try { fs.unlinkSync(tmp); } catch {}
+        throw e;
+      }
+      Atomics.wait(new Int32Array(new SharedArrayBuffer(4)), 0, 0, 10);
+    }
+  }
+}
+
 const os = require("os");
 const path = require("path");
 
@@ -535,7 +551,7 @@ function write(statePath, out) {
     fs.mkdirSync(stateDir, { recursive: true });
     const tmp = statePath + "." + process.pid + ".tmp";
     fs.writeFileSync(tmp, JSON.stringify(out, paired));
-    fs.renameSync(tmp, statePath);
+    renameOver(tmp, statePath);
   } catch (e) { warn("state write " + statePath, e); }
   process.exit(0);
 }

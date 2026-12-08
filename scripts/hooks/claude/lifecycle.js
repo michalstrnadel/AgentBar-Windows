@@ -5,6 +5,22 @@
 // registers the same script with AGENTBAR_AGENT set to the agent's id.
 
 const fs = require("fs");
+
+// Windows refuses a rename over a file another process has open without delete
+// sharing (EPERM / EBUSY / EACCES). Try again for a moment, then drop the temp
+// file rather than leave it behind.
+function renameOver(tmp, file) {
+  for (let i = 0; ; i++) {
+    try { fs.renameSync(tmp, file); return; } catch (e) {
+      if (i >= 20 || !["EPERM", "EBUSY", "EACCES"].includes(e && e.code)) {
+        try { fs.unlinkSync(tmp); } catch {}
+        throw e;
+      }
+      Atomics.wait(new Int32Array(new SharedArrayBuffer(4)), 0, 0, 10);
+    }
+  }
+}
+
 const os = require("os");
 const path = require("path");
 const cp = require("child_process");
@@ -81,7 +97,7 @@ const paired = (k, v) => (typeof v === "string"
 const writeAtomic = (file, obj) => {
   const tmp = file + "." + process.pid + ".tmp";
   fs.writeFileSync(tmp, JSON.stringify(obj, paired));
-  fs.renameSync(tmp, file);
+  renameOver(tmp, file);
 };
 
 // One diagnostic per process, never more: these hooks fire on every event, so an

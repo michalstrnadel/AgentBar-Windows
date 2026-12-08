@@ -1,3 +1,4 @@
+using AgentBar.Core.Json;
 using System.Diagnostics;
 using AgentBar.Core.Home;
 
@@ -89,7 +90,7 @@ public sealed class ModSidecars
                 ModReport? report = null;
                 if (stamp.Size <= ModReport.MaxBytes)
                 {
-                    try { report = ModReport.Decode(File.ReadAllBytes(file), id); }
+                    try { report = ModReport.Decode(JsonRead.ReadShared(file), id); }
                     catch (IOException) { }
                     catch (UnauthorizedAccessException) { }
                 }
