@@ -2,7 +2,7 @@ using System;
 using System.Collections.Generic;
 using System.Windows.Media;
 using System.Windows.Media.Imaging;
-using AgentBar.Agents;
+using AgentBar.Core.Agents;
 
 namespace AgentBar.Rendering;
 
@@ -58,7 +58,8 @@ public static class SpriteCatalog
             if (id != agentId) continue;
             var mark = Load($"{id}/mark.png");
             if (mark is null) break;
-            var tinted = Tint(mark, AgentCatalog.ById(id).Brand);
+            var brand = Agent.ById(id).Brand;
+            var tinted = Tint(mark, Color.FromArgb(Argb.A(brand), Argb.R(brand), Argb.G(brand), Argb.B(brand)));
             return new Sprite { Frames = new[] { tinted }, Fps = 1 };
         }
 

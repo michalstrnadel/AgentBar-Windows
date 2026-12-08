@@ -4,7 +4,8 @@ using System.Linq;
 using System.Windows;
 using System.Windows.Input;
 using System.Windows.Media;
-using AgentBar.Models;
+using AgentBar.Core.Requests;
+using AgentBar.Core.Sessions;
 using AgentBar.Rendering;
 
 namespace AgentBar.Tray;
@@ -124,6 +125,7 @@ public partial class PopoverWindow : Window
             SessionState.Thinking => "thinking",
             SessionState.Tool => "working",
             SessionState.Done => "done",
+            SessionState.Error => "failed",
             _ => "idle",
         };
     }

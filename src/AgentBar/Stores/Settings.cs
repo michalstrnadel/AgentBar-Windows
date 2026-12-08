@@ -1,13 +1,14 @@
 using System.IO;
 using System.Text.Json.Nodes;
+using AgentBar.Core.Home;
 
 namespace AgentBar.Stores;
 
-/// Tiny persisted settings bag at ~/.agentbar/settings.json. Best-effort: any read/write
+/// Tiny persisted settings bag at <root>/settings.json (`AgentBarHome`). Best-effort: any read/write
 /// failure falls back to defaults.
 public static class Settings
 {
-    private static string FilePath => Path.Combine(Paths.Root, "settings.json");
+    private static string FilePath => AgentBarHome.PathOf("settings.json");
 
     /// Opt-in global Ctrl+Alt+A / Ctrl+Alt+D approval shortcut.
     public static bool GlobalApprovalShortcut
@@ -34,7 +35,7 @@ public static class Settings
         root[key] = value;
         try
         {
-            Directory.CreateDirectory(Paths.Root);
+            Directory.CreateDirectory(AgentBarHome.Root());
             File.WriteAllText(FilePath, root.ToJsonString());
         }
         catch { /* best effort */ }
