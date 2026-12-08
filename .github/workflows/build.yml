@@ -23,12 +23,62 @@ jobs:
       - name: Core tests
         run: dotnet test tests/AgentBar.Core.Tests -c Release
 
-      - name: Publish (build.ps1)
+      # installer/AgentBar.iss needs Inno Setup 6.3+ (x64compatible). The runner image
+      # usually has it; install it when it does not.
+      - name: Inno Setup
         shell: pwsh
-        run: ./build.ps1 -Runtime win-x64 -Configuration Release
+        run: |
+          if (-not (Get-Command ISCC.exe -ErrorAction SilentlyContinue) -and
+              -not (Test-Path "${env:ProgramFiles(x86)}\Inno Setup 6\ISCC.exe")) {
+            choco install innosetup -y --no-progress
+            if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          }
+
+      # One runtime at a time: both share publish/AgentBar.exe, and each run zips and
+      # packs its own build before the next one overwrites it.
+      - name: Publish x64 (build.ps1)
+        shell: pwsh
+        run: ./build.ps1 -Runtime win-x64 -Configuration Release -Installer
+
+      - name: Publish arm64 (build.ps1)
+        shell: pwsh
+        run: ./build.ps1 -Runtime win-arm64 -Configuration Release -Installer
 
       - uses: actions/upload-artifact@v4
         with:
-          name: AgentBar-win-x64
-          path: publish/AgentBar-win-x64.zip
+          name: AgentBar-windows
+          path: |
+            publish/AgentBar-win-x64.zip
+            publish/AgentBar-win-arm64.zip
+            publish/AgentBar-Setup-x64.exe
+            publish/AgentBar-Setup-arm64.exe
           if-no-files-found: error
+
+  release:
+    # A v* tag: attach the four files to that tag's GitHub release, created as a draft
+    # when it does not exist yet, so nothing is public until it is published by hand.
+    if: startsWith(github.ref, 'refs/tags/v')
+    needs: publish
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: AgentBar-windows
+          path: dist
+
+      - name: Upload to the release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          TAG: ${{ github.ref_name }}
+        run: |
+          set -euo pipefail
+          ls -l dist
+          if ! gh release view "$TAG" >/dev/null 2>&1; then
+            gh release create "$TAG" --draft --title "$TAG" --notes "See CHANGELOG.md."
+          fi
+          gh release upload "$TAG" --clobber \
+            dist/AgentBar-win-x64.zip dist/AgentBar-win-arm64.zip \
+            dist/AgentBar-Setup-x64.exe dist/AgentBar-Setup-arm64.exe

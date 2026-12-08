@@ -82,3 +82,12 @@ sections of this file from beside the exe; `Unreleased` is never shown as shippe
   and Windows handling in the `agentbar` CLI and the aider, goose, cline and amp bridges.
 - **Updates** from GitHub Releases: checked every few hours and on wake, installed at a
   quiet moment when switched on, and shown in a window only when you click Check for Updates….
+- **An installer** next to the portable zip: `AgentBar-Setup-x64.exe` and
+  `AgentBar-Setup-arm64.exe` install per user into `%LOCALAPPDATA%\Programs\AgentBar`
+  with no admin rights, so the in-app updater still replaces the files. Start menu
+  entry, an optional desktop shortcut, an optional start at sign-in (the same switch as
+  the one in Settings), and an uninstaller in Settings ▸ Apps that asks before it deletes
+  your data in `.agentbar`. `build.ps1` makes it when Inno Setup is installed, and a
+  `v*` tag attaches both zips and both setups to the release.
+- **winget manifests** for `MichalStrnadel.AgentBar` (`winget/`), filled in from the
+  built setups by `scripts/release/winget.ps1`, ready to submit to winget-pkgs.
