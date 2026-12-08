@@ -5,6 +5,7 @@ using System.Windows.Controls;
 using System.Windows.Media;
 using System.Windows.Threading;
 using AgentBar.Core.Awake;
+using AgentBar.Surfaces;
 
 namespace AgentBar.Awake;
 
@@ -59,7 +60,7 @@ public sealed class KeepAwakeStatusView : UserControl
     private readonly TextBlock detail = new()
     {
         FontSize = 11,
-        Foreground = AwakeChrome.Secondary,
+        Foreground = SettingsChrome.Secondary,
         TextTrimming = TextTrimming.CharacterEllipsis,
         Margin = new Thickness(0, 1, 0, 0),
     };
@@ -111,7 +112,7 @@ public sealed class KeepAwakeStatusView : UserControl
     {
         var showsBar = Line.RemainingFraction(DateTimeOffset.Now) is not null;
         bar.Visibility = showsBar ? Visibility.Visible : Visibility.Collapsed;
-        bar.Tint = Line.Paused ? AwakeChrome.Paused : AwakeChrome.Accent;
+        bar.Tint = Line.Paused ? SettingsChrome.Paused : SettingsChrome.Accent;
         detail.Text = Line.Detail;
         detail.ToolTip = Line.Detail;
         Redraw();
@@ -122,8 +123,8 @@ public sealed class KeepAwakeStatusView : UserControl
         var now = DateTimeOffset.Now;
         var text = Line.Headline(now);
         headline.Text = text;
-        headline.Foreground = Line.Paused ? AwakeChrome.Frozen(AwakeChrome.Paused)
-            : Line.On ? AwakeChrome.Text : AwakeChrome.Secondary;
+        headline.Foreground = Line.Paused ? SettingsChrome.Frozen(SettingsChrome.Paused)
+            : Line.On ? SettingsChrome.Text : SettingsChrome.Secondary;
         bar.Fraction = Line.RemainingFraction(now) ?? 0;
         AutomationProperties.SetName(this, $"Keep PC Awake: {text}. {Line.Detail}");
     }
@@ -133,7 +134,7 @@ public sealed class KeepAwakeStatusView : UserControl
 public sealed class CountdownBar : FrameworkElement
 {
     private double fraction;
-    private Color tint = AwakeChrome.Accent;
+    private Color tint = SettingsChrome.Accent;
 
     public double Fraction
     {

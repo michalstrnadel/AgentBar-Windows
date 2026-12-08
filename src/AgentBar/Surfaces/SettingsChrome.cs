@@ -7,13 +7,14 @@ using System.Windows.Controls.Primitives;
 using System.Windows.Media;
 using Microsoft.Win32;
 
-namespace AgentBar.Awake;
+namespace AgentBar.Surfaces;
 
-/// The furniture the Keep Awake pages are built from — cards of rows, a header, a
-/// caption, a switch — standing in for macOS's `SettingsChrome` until the Settings
-/// window's own lands. Plain WPF, built in code like the AppKit original, and drawn from
-/// system colours so it sits in a light or dark host.
-internal static class AwakeChrome
+/// The Settings window's furniture (macOS `SettingsChrome`) — cards of rows, a header, a
+/// caption, a switch — that every settings page is built from, the Keep Awake pages
+/// first. Plain WPF, built in code like the AppKit original, and drawn from system
+/// colours so it sits in a light or dark host. A new preference joins a page or earns
+/// one, and never lengthens a column (CLAUDE.md rule 2).
+internal static class SettingsChrome
 {
     public static class Space
     {
@@ -267,7 +268,7 @@ internal sealed class AwakeSwitch : ToggleButton
         var h = ActualHeight;
         var r = h / 2;
         var on = IsChecked == true;
-        var track = on ? new SolidColorBrush(AwakeChrome.Accent) : new SolidColorBrush(Color.FromArgb(0x55, 0x80, 0x80, 0x80));
+        var track = on ? new SolidColorBrush(SettingsChrome.Accent) : new SolidColorBrush(Color.FromArgb(0x55, 0x80, 0x80, 0x80));
         dc.PushOpacity(IsEnabled ? 1 : 0.45);
         dc.DrawRoundedRectangle(track, IsKeyboardFocused ? new Pen(SystemColors.HighlightBrush, 2) : null,
                                 new Rect(0, 0, w, h), r, r);

@@ -9,6 +9,7 @@ using System.Windows.Media;
 using System.Windows.Media.Imaging;
 using AgentBar.Core.Awake;
 using Microsoft.Win32;
+using AgentBar.Surfaces;
 
 namespace AgentBar.Awake;
 
@@ -34,57 +35,57 @@ public sealed class KeepAwakeTriggersPage : UserControl
 
     public KeepAwakeTriggersPage()
     {
-        agentsBox = AwakeChrome.Toggle("When an agent starts working", TriggersChanged);
-        chargerBox = AwakeChrome.Toggle("While plugged in", TriggersChanged);
-        displayBox = AwakeChrome.Toggle("While an external display is connected", TriggersChanged);
-        askingBox = AwakeChrome.Toggle("While an app asks the PC to stay awake", TriggersChanged);
+        agentsBox = SettingsChrome.Toggle("When an agent starts working", TriggersChanged);
+        chargerBox = SettingsChrome.Toggle("While plugged in", TriggersChanged);
+        displayBox = SettingsChrome.Toggle("While an external display is connected", TriggersChanged);
+        askingBox = SettingsChrome.Toggle("While an app asks the PC to stay awake", TriggersChanged);
 
-        batteryBox = AwakeChrome.Toggle("Pause on battery", () =>
+        batteryBox = SettingsChrome.Toggle("Pause on battery", () =>
         {
             KeepAwakePrefs.SetBatteryGuard(batteryBox!.On);
             AfterChange();
         });
-        floorPopup = AwakeChrome.Popup(
+        floorPopup = SettingsChrome.Popup(
             KeepAwakePrefs.FloorChoices.Select(p => (p >= KeepAwakePolicy.AnyBattery ? "Always" : $"Below {p}%", p)), () =>
             {
                 if (reloading) return;
-                KeepAwakePrefs.SetBatteryFloor(AwakeChrome.Selected<int>(floorPopup!));
+                KeepAwakePrefs.SetBatteryFloor(SettingsChrome.Selected<int>(floorPopup!));
                 AfterChange();
             });
-        lowPowerBox = AwakeChrome.Toggle("Pause in Battery Saver", () =>
+        lowPowerBox = SettingsChrome.Toggle("Pause in Battery Saver", () =>
         {
             KeepAwakePrefs.SetPauseInLowPower(lowPowerBox!.On);
             AfterChange();
         });
-        sleepBox = AwakeChrome.Toggle("Sleep when the agents are done", () =>
+        sleepBox = SettingsChrome.Toggle("Sleep when the agents are done", () =>
         {
             KeepAwakePrefs.SetSleepWhenDone(sleepBox!.On);
             AfterChange();
         });
 
-        var add = AwakeChrome.SmallButton("Add App…", AddApp);
+        var add = SettingsChrome.SmallButton("Add App…", AddApp);
         var apps = new StackPanel();
-        apps.Children.Add(AwakeChrome.Line(AwakeChrome.Title("While these apps run"), add));
-        appList.Margin = new Thickness(0, AwakeChrome.Space.Tight, 0, 0);
+        apps.Children.Add(SettingsChrome.Line(SettingsChrome.Title("While these apps run"), add));
+        appList.Margin = new Thickness(0, SettingsChrome.Space.Tight, 0, 0);
         apps.Children.Add(appList);
 
         // Windows names the apps asking only to an elevated process (`AppSleepRequestsProbe`):
         // the row is shown only where the trigger can work.
-        askingRow = AwakeChrome.Row("While an app asks the PC to stay awake", "An export, a download, a backup.", askingBox);
+        askingRow = SettingsChrome.Row("While an app asks the PC to stay awake", "An export, a download, a backup.", askingBox);
 
         var page = new StackPanel();
-        page.Children.Add(AwakeChrome.Header("Start by itself. Turning the cup off snoozes a trigger until it goes away."));
-        page.Children.Add(AwakeChrome.Card(
-            AwakeChrome.Row("When an agent starts working", "Awake while one works, asleep five minutes after.", agentsBox),
-            AwakeChrome.Row("While plugged in", chargerBox),
-            AwakeChrome.Row("While an external display is connected", displayBox),
+        page.Children.Add(SettingsChrome.Header("Start by itself. Turning the cup off snoozes a trigger until it goes away."));
+        page.Children.Add(SettingsChrome.Card(
+            SettingsChrome.Row("When an agent starts working", "Awake while one works, asleep five minutes after.", agentsBox),
+            SettingsChrome.Row("While plugged in", chargerBox),
+            SettingsChrome.Row("While an external display is connected", displayBox),
             askingRow,
-            AwakeChrome.CustomRow(apps)));
-        page.Children.Add(AwakeChrome.Header("Pause or stop by itself."));
-        page.Children.Add(AwakeChrome.Card(
-            AwakeChrome.Row("Pause on battery", "Plugging in picks it up again.", AwakeChrome.Horizontal(floorPopup, batteryBox)),
-            AwakeChrome.Row("Pause in Battery Saver", lowPowerBox),
-            AwakeChrome.Row("Sleep when the agents are done",
+            SettingsChrome.CustomRow(apps)));
+        page.Children.Add(SettingsChrome.Header("Pause or stop by itself."));
+        page.Children.Add(SettingsChrome.Card(
+            SettingsChrome.Row("Pause on battery", "Plugging in picks it up again.", SettingsChrome.Horizontal(floorPopup, batteryBox)),
+            SettingsChrome.Row("Pause in Battery Saver", lowPowerBox),
+            SettingsChrome.Row("Sleep when the agents are done",
                             "Once they finish, you've been away five minutes and no app asks to stay awake.", sleepBox)));
         Content = page;
         Loaded += (_, _) => Reload();
@@ -100,14 +101,14 @@ public sealed class KeepAwakeTriggersPage : UserControl
             chargerBox.On = t.Charger;
             displayBox.On = t.Display;
             askingBox.On = t.Asking;
-            AwakeChrome.Show(askingRow, AppSleepRequestsProbe.CanName || t.Asking);
+            SettingsChrome.Show(askingRow, AppSleepRequestsProbe.CanName || t.Asking);
             appList.Children.Clear();
             appList.Visibility = t.Apps.Count == 0 ? Visibility.Collapsed : Visibility.Visible;
             foreach (var id in t.Apps) appList.Children.Add(AppRow(id));
 
             var s = KeepAwakePrefs.Settings();
             batteryBox.On = s.BatteryGuard;
-            AwakeChrome.Select(floorPopup, s.BatteryFloor);
+            SettingsChrome.Select(floorPopup, s.BatteryFloor);
             floorPopup.IsEnabled = s.BatteryGuard;
             lowPowerBox.On = s.PauseInLowPower;
             sleepBox.On = s.SleepWhenDone;
@@ -122,7 +123,7 @@ public sealed class KeepAwakeTriggersPage : UserControl
     {
         var name = KeepAwakeTriggerWatch.AppName(path);
         var icon = new Image { Width = 18, Height = 18, Source = Icon(path) };
-        var label = AwakeChrome.Title(name, 12.5);
+        var label = SettingsChrome.Title(name, 12.5);
         label.ToolTip = path;
         var remove = new Button
         {
@@ -132,12 +133,12 @@ public sealed class KeepAwakeTriggersPage : UserControl
             Padding = new Thickness(0),
             BorderThickness = new Thickness(0),
             Background = Brushes.Transparent,
-            Foreground = AwakeChrome.Secondary,
+            Foreground = SettingsChrome.Secondary,
             FontSize = 14,
         };
         AutomationProperties.SetName(remove, $"Remove {name}");
         remove.Click += (_, _) => RemoveApp(path);
-        return AwakeChrome.Horizontal(icon, label, remove);
+        return SettingsChrome.Horizontal(icon, label, remove);
     }
 
     /// The exe's small shell icon, or none.

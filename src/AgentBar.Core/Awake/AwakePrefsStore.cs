@@ -1,23 +1,8 @@
+using AgentBar.Core.Home;
 using System.Text.Json;
 using System.Text.Json.Nodes;
 
 namespace AgentBar.Core.Awake;
-
-/// Where Keep Awake keeps its files: `%USERPROFILE%\.agentbar`, or `AGENTBAR_HOME` when
-/// that is a fully qualified path (a relative one would land wherever the app happened
-/// to start). A local stand-in for the shared home resolver another unit owns; it
-/// follows the same rule, so the two always agree.
-public static class AwakeHome
-{
-    public static string Root()
-    {
-        var env = Environment.GetEnvironmentVariable("AGENTBAR_HOME");
-        if (!string.IsNullOrEmpty(env) && Path.IsPathFullyQualified(env)) return env;
-        return Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.UserProfile), ".agentbar");
-    }
-
-    public static string File(string name) => Path.Combine(Root(), name);
-}
 
 /// A small key-value file in place of macOS's `UserDefaults`: one JSON object, read once,
 /// written whole and atomically on every change. Its own file (`keep-awake.json`), not
@@ -28,7 +13,7 @@ public static class AwakeHome
 /// empty, and a failed write is dropped rather than thrown into a click handler.
 public sealed class AwakePrefsStore
 {
-    private static readonly Lazy<AwakePrefsStore> standard = new(() => new AwakePrefsStore(AwakeHome.File("keep-awake.json")));
+    private static readonly Lazy<AwakePrefsStore> standard = new(() => new AwakePrefsStore(AgentBarHome.PathOf("keep-awake.json")));
     public static AwakePrefsStore Standard => standard.Value;
 
     private readonly object gate = new();

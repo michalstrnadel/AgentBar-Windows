@@ -1,3 +1,4 @@
+using AgentBar.Core.Home;
 using System;
 using System.ComponentModel;
 using System.Diagnostics;
@@ -41,8 +42,8 @@ public sealed class LidSleep
     private readonly Dispatcher dispatcher = Dispatcher.CurrentDispatcher;
     private LidSwitch? lidSwitch;
 
-    public string StopFile => AwakeHome.File("awake-lid.stop");
-    public string MarkerFile => AwakeHome.File("awake-lid.json");
+    public string StopFile => AgentBarHome.PathOf("awake-lid.stop");
+    public string MarkerFile => AgentBarHome.PathOf("awake-lid.json");
 
     private LidSleep() { }
 
@@ -135,7 +136,7 @@ public sealed class LidSleep
         }
         scheme = active;
         previous = before;
-        try { Directory.CreateDirectory(AwakeHome.Root()); } catch (IOException) { }
+        try { Directory.CreateDirectory(AgentBarHome.Root()); } catch (IOException) { }
         TryDelete(StopFile);
 
         var args = new LidSleepPolicy.LidWatchArgs(LidSleepPolicy.WatchMode.Watch, Environment.ProcessId,
