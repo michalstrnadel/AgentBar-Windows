@@ -53,7 +53,7 @@ internal static class TerminalWindow
     /// Whether `hwnd` is the window keystrokes would reach right now.
     public static bool IsForeground(IntPtr hwnd) => GetForegroundWindow() == hwnd;
 
-    private static Dictionary<int, int> BuildParentMap()
+    internal static Dictionary<int, int> BuildParentMap()
     {
         var map = new Dictionary<int, int>();
         var snapshot = CreateToolhelp32Snapshot(TH32CS_SNAPPROCESS, 0);

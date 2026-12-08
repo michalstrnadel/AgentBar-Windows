@@ -5,21 +5,25 @@ using System.Windows;
 using AgentBar.Core.Home;
 using AgentBar.Core.Requests;
 using AgentBar.Stores;
-using AgentBar.Tray;
+using AgentBar.Surfaces;
 
 namespace AgentBar;
 
-/// Tray-only application entry point: no main window, no taskbar button, lives entirely
-/// in the notification area.
+/// Application entry point: no main window, no taskbar button. What shows is the tray
+/// icon, the island, or both — the person's choice (`Presentation`, `SurfaceHub`).
 public partial class App : Application
 {
     private static Mutex? _instanceLock;
-    private TrayController? _tray;
+    private SurfaceHub? _surfaces;
     private AppHeartbeat? _heartbeat;
 
     protected override void OnStartup(StartupEventArgs e)
     {
         base.OnStartup(e);
+
+        // The closed-lid watcher is this same exe started elevated with its own argument
+        // (`LidSleep`): it runs its loop and never becomes a second AgentBar.
+        if (AgentBar.Awake.LidSleepWatcher.TryRun(e.Args)) { Shutdown(); return; }
 
         // One tray icon per user session; a second launch (e.g. a hook relaunch race) exits.
         _instanceLock = new Mutex(initiallyOwned: true, "AgentBar.SingleInstance", out var isNew);
@@ -32,8 +36,8 @@ public partial class App : Application
         _heartbeat = new AppHeartbeat();
         _heartbeat.Start();
 
-        _tray = new TrayController();
-        _tray.Start();
+        _surfaces = new SurfaceHub();
+        _surfaces.Start();
 
         // Idempotent: refresh the bundled hook scripts and wire them into each agent's
         // config. Runs on a background thread; failures retry next launch.
@@ -53,7 +57,7 @@ public partial class App : Application
     {
         // Only while it is still ours: a CLI `watch` may have taken the heartbeat over.
         _heartbeat?.Stop();
-        _tray?.Dispose();
+        _surfaces?.Dispose();
         _instanceLock?.Dispose();
         base.OnExit(e);
     }

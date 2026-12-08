@@ -1,3 +1,4 @@
+using AgentBar.Core.Home;
 using System.Text;
 using System.Text.Json;
 
@@ -13,7 +14,7 @@ public sealed class AwakeLog : IDisposable
 {
     private static readonly Lazy<AwakeLog> shared = new(() => new AwakeLog(FilePath()));
     public static AwakeLog Shared => shared.Value;
-    public static string FilePath() => AwakeHome.File("awake.jsonl");
+    public static string FilePath() => AgentBarHome.PathOf("awake.jsonl");
     public const double MaxAge = 30 * 86_400;
     public const double Checkpoint = 10 * 60;
 

@@ -3,6 +3,7 @@ using System.Linq;
 using System.Windows;
 using System.Windows.Controls;
 using AgentBar.Core.Awake;
+using AgentBar.Surfaces;
 
 namespace AgentBar.Awake;
 
@@ -23,7 +24,7 @@ public sealed class KeepAwakeSettingsPage : UserControl
     private readonly TextBlock statusRow = new()
     {
         FontSize = 11.5,
-        Foreground = AwakeChrome.Secondary,
+        Foreground = SettingsChrome.Secondary,
         TextTrimming = TextTrimming.CharacterEllipsis,
         Margin = new Thickness(0, 3, 0, 0),
     };
@@ -37,81 +38,81 @@ public sealed class KeepAwakeSettingsPage : UserControl
     private readonly ComboBox lockPopup;
     private readonly FrameworkElement lockRow;
     private readonly AwakeSwitch nudgeBox;
-    private readonly TextBlock header = AwakeChrome.Header("");
+    private readonly TextBlock header = SettingsChrome.Header("");
     private readonly AwakeSwitch lidBox;
     private readonly FrameworkElement lidRow;
-    private readonly TextBlock lidStatus = AwakeChrome.Caption("");
+    private readonly TextBlock lidStatus = SettingsChrome.Caption("");
     private readonly Button restoreButton;
     private readonly FrameworkElement lidStatusRow;
     private bool reloading;
 
     public KeepAwakeSettingsPage()
     {
-        onBox = AwakeChrome.Toggle("Keep this PC awake", ToggleOn);
-        modePopup = AwakeChrome.Popup(KeepAwakeChoices.All.Select(c => (c.Title(KeepAwakePrefs.UntilMinutes()), c)), ModeChanged);
+        onBox = SettingsChrome.Toggle("Keep this PC awake", ToggleOn);
+        modePopup = SettingsChrome.Popup(KeepAwakeChoices.All.Select(c => (c.Title(KeepAwakePrefs.UntilMinutes()), c)), ModeChanged);
         untilPicker.Changed += UntilChanged;
 
-        displayBox = AwakeChrome.Toggle("Keep the screen on", () =>
+        displayBox = SettingsChrome.Toggle("Keep the screen on", () =>
         {
             KeepAwake.Shared.SetKeepDisplayOn(displayBox!.On);
             AfterChange();
         });
-        keyboardBox = AwakeChrome.Toggle("Keyboard light off while you're away", () =>
+        keyboardBox = SettingsChrome.Toggle("Keyboard light off while you're away", () =>
         {
             KeepAwakePrefs.SetKeyboardDark(keyboardBox!.On);
             AfterChange();
         });
-        keyboardRow = AwakeChrome.Row("Keyboard light off while you're away",
+        keyboardRow = SettingsChrome.Row("Keyboard light off while you're away",
                                       "Dark 30 seconds after your last keystroke, lit again at the next.", keyboardBox);
-        lockBox = AwakeChrome.Toggle("Lock the screen when you leave", () =>
+        lockBox = SettingsChrome.Toggle("Lock the screen when you leave", () =>
         {
             KeepAwakePrefs.SetLockWhenAway(lockBox!.On);
             AfterChange();
         });
-        lockPopup = AwakeChrome.Popup(KeepAwakePrefs.LockChoices.Select(m => ($"After {m} min", m)), () =>
+        lockPopup = SettingsChrome.Popup(KeepAwakePrefs.LockChoices.Select(m => ($"After {m} min", m)), () =>
         {
             if (reloading) return;
-            KeepAwakePrefs.SetLockMinutes(AwakeChrome.Selected<int>(lockPopup!));
+            KeepAwakePrefs.SetLockMinutes(SettingsChrome.Selected<int>(lockPopup!));
             AfterChange();
         });
-        lockRow = AwakeChrome.Row("Lock the screen when you leave", "Agents keep working; the locked screen may turn off.",
-                                  AwakeChrome.Horizontal(lockPopup, lockBox));
-        nudgeBox = AwakeChrome.Toggle("Stay available in chat apps", () =>
+        lockRow = SettingsChrome.Row("Lock the screen when you leave", "Agents keep working; the locked screen may turn off.",
+                                  SettingsChrome.Horizontal(lockPopup, lockBox));
+        nudgeBox = SettingsChrome.Toggle("Stay available in chat apps", () =>
         {
             // Windows needs no permission to move the pointer (macOS asks for
             // Accessibility), so there is no grant row here.
             KeepAwakePrefs.SetNudge(nudgeBox!.On);
             AfterChange();
         });
-        lidBox = AwakeChrome.Toggle("Stay awake with the lid closed", () =>
+        lidBox = SettingsChrome.Toggle("Stay awake with the lid closed", () =>
         {
             KeepAwake.Shared.SetLid(lidBox!.On);
             Reload();
             Changed?.Invoke();
         });
-        lidRow = AwakeChrome.Row("Stay awake with the lid closed",
+        lidRow = SettingsChrome.Row("Stay awake with the lid closed",
                                  "Ends with Keep Awake or after 12 hours. Asks for permission only where a policy requires it.",
                                  lidBox);
-        restoreButton = AwakeChrome.SmallButton("Restore Lid Action…", () => LidSleep.Shared.RestoreLeftover(_ => Reload()));
-        lidStatusRow = AwakeChrome.CustomRow(AwakeChrome.Line(lidStatus, restoreButton));
+        restoreButton = SettingsChrome.SmallButton("Restore Lid Action…", () => LidSleep.Shared.RestoreLeftover(_ => Reload()));
+        lidStatusRow = SettingsChrome.CustomRow(SettingsChrome.Line(lidStatus, restoreButton));
 
         // The switch's row: the status line in place of a subtitle, so the answer to "is
         // it on, and why" sits right under the question.
         var text = new StackPanel();
-        text.Children.Add(AwakeChrome.Title("Keep this PC awake", 13.5, FontWeights.Medium));
+        text.Children.Add(SettingsChrome.Title("Keep this PC awake", 13.5, FontWeights.Medium));
         text.Children.Add(statusRow);
-        untilRow = AwakeChrome.Row("Until", untilPicker);
+        untilRow = SettingsChrome.Row("Until", untilPicker);
 
         var page = new StackPanel();
-        page.Children.Add(AwakeChrome.Card(
-            AwakeChrome.CustomRow(AwakeChrome.Line(text, onBox), 56),
-            AwakeChrome.Row("Mode", modePopup),
+        page.Children.Add(SettingsChrome.Card(
+            SettingsChrome.CustomRow(SettingsChrome.Line(text, onBox), 56),
+            SettingsChrome.Row("Mode", modePopup),
             untilRow));
-        page.Children.Add(AwakeChrome.Card(
-            AwakeChrome.Row("Keep the screen on", "Off: the screen turns off and locks as usual; the PC keeps working.", displayBox),
+        page.Children.Add(SettingsChrome.Card(
+            SettingsChrome.Row("Keep the screen on", "Off: the screen turns off and locks as usual; the PC keeps working.", displayBox),
             keyboardRow,
             lockRow,
-            AwakeChrome.Row("Stay available in chat apps", "Keeps Teams and Slack from showing you Away.", nudgeBox),
+            SettingsChrome.Row("Stay available in chat apps", "Keeps Teams and Slack from showing you Away.", nudgeBox),
             lidRow,
             lidStatusRow));
         page.Children.Add(header);
@@ -139,8 +140,8 @@ public sealed class KeepAwakeSettingsPage : UserControl
             for (var i = 0; i < KeepAwakeChoices.All.Length; i++)
                 ((ComboBoxItem)modePopup.Items[i]).Content = KeepAwakeChoices.All[i].Title(untilMinutes);
             var shown = k.CurrentChoice ?? KeepAwakePrefs.LastChoice();
-            AwakeChrome.Select(modePopup, shown);
-            AwakeChrome.Show(untilRow, shown == KeepAwakeChoice.UntilTime);
+            SettingsChrome.Select(modePopup, shown);
+            SettingsChrome.Show(untilRow, shown == KeepAwakeChoice.UntilTime);
             untilPicker.Minutes = untilMinutes;
 
             header.Text = "Quickest: the cup in the island's footer; right-click it for every mode"
@@ -149,17 +150,17 @@ public sealed class KeepAwakeSettingsPage : UserControl
             displayBox.On = s.KeepDisplayOn;
             keyboardBox.On = KeepAwakePrefs.KeyboardDark();
             // No keyboard backlight Windows lets an app reach (`KeyboardLight`).
-            AwakeChrome.Show(keyboardRow, KeyboardLight.IsAvailable);
+            SettingsChrome.Show(keyboardRow, KeyboardLight.IsAvailable);
             lockBox.On = s.LockWhenAway;
-            AwakeChrome.Select(lockPopup, (int)(s.LockAfter / 60));
+            SettingsChrome.Select(lockPopup, (int)(s.LockAfter / 60));
             lockPopup.IsEnabled = s.LockWhenAway;
-            AwakeChrome.Show(lockRow, ScreenLock.Shared.CanLock);
+            SettingsChrome.Show(lockRow, ScreenLock.Shared.CanLock);
             nudgeBox.On = s.Nudge;
 
             var lid = LidSleep.Shared;
             // A desktop has no lid to keep open.
             var hasLid = LidSleep.IsAvailable;
-            AwakeChrome.Show(lidRow, hasLid);
+            SettingsChrome.Show(lidRow, hasLid);
             lidBox.On = KeepAwakePrefs.Lid() || lid.IsOn;
             var note = "";
             var leftover = hasLid && lid.HasLeftover;
@@ -174,7 +175,7 @@ public sealed class KeepAwakeSettingsPage : UserControl
             // Only ours is offered for undoing: "Do nothing" somebody chose in Power
             // Options is their setting.
             restoreButton.Visibility = leftover ? Visibility.Visible : Visibility.Collapsed;
-            AwakeChrome.Show(lidStatusRow, note.Length > 0);
+            SettingsChrome.Show(lidStatusRow, note.Length > 0);
         }
         finally
         {
@@ -194,7 +195,7 @@ public sealed class KeepAwakeSettingsPage : UserControl
     /// starts if it is off — a pop-up is not a place to switch things on.
     private void ModeChanged()
     {
-        if (reloading || !AwakeChrome.TrySelected<KeepAwakeChoice>(modePopup, out var c)) return;
+        if (reloading || !SettingsChrome.TrySelected<KeepAwakeChoice>(modePopup, out var c)) return;
         if (KeepAwake.Shared.IsOn) KeepAwake.Shared.Start(c); else KeepAwakePrefs.SetLastChoice(c);
         Reload();
         Changed?.Invoke();

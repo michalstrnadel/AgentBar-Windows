@@ -9,6 +9,7 @@ using System.Windows.Media;
 using System.Windows.Shapes;
 using System.Windows.Threading;
 using AgentBar.Core.Awake;
+using AgentBar.Surfaces;
 
 namespace AgentBar.Awake;
 
@@ -48,8 +49,8 @@ public sealed class KeepAwakeButton : UserControl
         ticker = new SecondTicker(Tick);
         // The break button's palette: quiet white when off, the accent when on, and yellow
         // for "on, but paused" so a held-back cup never reads as working.
-        var tint = paused ? AwakeChrome.Paused : on ? AwakeChrome.Accent : Color.FromArgb(0x8C, 0xFF, 0xFF, 0xFF);
-        var brush = AwakeChrome.Frozen(tint);
+        var tint = paused ? SettingsChrome.Paused : on ? SettingsChrome.Accent : Color.FromArgb(0x8C, 0xFF, 0xFF, 0xFF);
+        var brush = SettingsChrome.Frozen(tint);
         var row = new StackPanel { Orientation = Orientation.Horizontal, Height = 18 };
         row.Children.Add(Cup(on, brush));
         if (end is not null)
