@@ -1,4 +1,5 @@
 using System.Text.Json.Nodes;
+using AgentBar.Core.Home;
 
 namespace AgentBar.Core.Wiring;
 
@@ -100,7 +101,7 @@ public static class ClaudeModWiring
     /// the question.
     public static double? NewestReport(string? dir = null)
     {
-        dir ??= WiringHome.Url("mods.d");
+        dir ??= AgentBarHome.PathOf("mods.d");
         try
         {
             var times = Directory.EnumerateFiles(dir, "*.json")
@@ -154,7 +155,7 @@ public static class ClaudeModWiring
     /// config dir's `.last-update-result.json`. `ClaudeQuota.installedCLIVersion`.
     public static string? InstalledCLIVersion(string? home = null)
     {
-        home ??= WiringHome.RealHome;
+        home ??= AgentBarHome.RealHome;
         try
         {
             var versions = Path.Combine(home, ".local", "share", "claude", "versions");

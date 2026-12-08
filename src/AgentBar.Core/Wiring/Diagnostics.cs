@@ -1,6 +1,7 @@
 using System.Globalization;
 using System.Text.Json.Nodes;
 using System.Text.RegularExpressions;
+using AgentBar.Core.Home;
 
 namespace AgentBar.Core.Wiring;
 
@@ -105,7 +106,7 @@ public static class Diagnostics
     /// slow enough to matter, so callers run it off the UI thread.
     public static IReadOnlyList<string> Apply(Repair repair, string? @base = null)
     {
-        @base ??= WiringHome.Root();
+        @base ??= AgentBarHome.Root();
         switch (repair)
         {
             case Repair.ReinstallHooks:
@@ -146,7 +147,7 @@ public static class Diagnostics
         /// Whether this machine has the agent at all.
         public bool IsPresent(string? home = null)
         {
-            home ??= WiringHome.RealHome;
+            home ??= AgentBarHome.RealHome;
             return Presence.Any(p => Exists(Path.Combine(home, p)));
         }
     }
@@ -201,10 +202,10 @@ public static class Diagnostics
 
     public static List<Check> Run(string? home = null, double? now = null, Probes? probes = null)
     {
-        home ??= WiringHome.RealHome;
+        home ??= AgentBarHome.RealHome;
         var t = now ?? DateTimeOffset.UtcNow.ToUnixTimeMilliseconds() / 1000.0;
         probes ??= new Probes();
-        var @base = WiringHome.Root(home);
+        var @base = AgentBarHome.Root(home);
         // The agents the user switched off (`WiringPrefs`): unwired on purpose, so
         // nothing about them is a failure or something to repair.
         var explicitlyOff = WiringPrefs.Load(home);
@@ -247,7 +248,7 @@ public static class Diagnostics
     private static IEnumerable<Check> NodeChecks(string home, Probes probes)
     {
         var env = EnvironmentFor(home);
-        var node = probes.NodeProbed ? probes.Node : probes.Node ?? HookInstaller.FindNode(WiringHome.ProcessEnvironment());
+        var node = probes.NodeProbed ? probes.Node : probes.Node ?? HookInstaller.FindNode(WiringEnvironment.ProcessEnvironment());
         if (node is null)
         {
             yield return new Check("node.found", "A node interpreter", Status.Fail)
@@ -258,7 +259,7 @@ public static class Diagnostics
             yield break;
         }
         yield return new Check("node.found", "A node interpreter", Status.Ok) { Detail = node };
-        var stable = HookInstaller.IsStableNode(node, WiringHome.ProcessEnvironment());
+        var stable = HookInstaller.IsStableNode(node, WiringEnvironment.ProcessEnvironment());
         yield return new Check("node.stable", "…at a path that survives an upgrade", stable ? Status.Ok : Status.Warn)
         {
             Detail = stable ? null : $"{node} looks version-pinned, and it is what gets written into every hook config.",
@@ -568,7 +569,7 @@ public static class Diagnostics
     /// the real home: a test's fabricated home must not pick up the runner's
     /// `CLAUDE_CONFIG_DIR` and go reading the person's real settings.
     private static IReadOnlyDictionary<string, string> EnvironmentFor(string home) =>
-        PathText.Same(home, WiringHome.RealHome) ? WiringHome.ProcessEnvironment() : WiringHome.EmptyEnvironment;
+        PathText.Same(home, AgentBarHome.RealHome) ? WiringEnvironment.ProcessEnvironment() : WiringEnvironment.EmptyEnvironment;
 
     /// How long a switched-on mod may stay silent through Claude Code sessions.
     public const int ModQuietDays = 7;
@@ -726,7 +727,7 @@ public static class Diagnostics
         string? stored = null;
         try
         {
-            var hint = WiringHome.Url("claude-config-dir", home);
+            var hint = AgentBarHome.PathOf("claude-config-dir", home);
             if (File.Exists(hint)) stored = File.ReadAllText(hint).Trim();
         }
         catch { /* none */ }

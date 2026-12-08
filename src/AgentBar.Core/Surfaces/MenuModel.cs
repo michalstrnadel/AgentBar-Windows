@@ -1,4 +1,5 @@
 using AgentBar.Core.Agents;
+using AgentBar.Core.Blast;
 using AgentBar.Core.Requests;
 using AgentBar.Core.Sessions;
 

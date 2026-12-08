@@ -2,6 +2,7 @@ using System.Collections.Concurrent;
 using System.Text;
 using System.Text.Json.Nodes;
 using System.Text.RegularExpressions;
+using AgentBar.Core.Home;
 
 namespace AgentBar.Core.Wiring;
 
@@ -438,8 +439,8 @@ public static class PluginInventory
     /// `.claude` / `.claude-*` directory in the home, each once.
     public static List<string> LiveConfigDirs(string? home = null, IReadOnlyDictionary<string, string>? environment = null)
     {
-        home ??= WiringHome.RealHome;
-        environment ??= WiringHome.ProcessEnvironment();
+        home ??= AgentBarHome.RealHome;
+        environment ??= WiringEnvironment.ProcessEnvironment();
         var wired = HookInstaller.ClaudeConfigDirs(new HookInstaller.Context { Home = home, Environment = environment });
         List<string> all;
         try
@@ -458,8 +459,8 @@ public static class PluginInventory
     /// deadline: a hung CLI must cost ten seconds, never the page.
     public static readonly Validator LiveValidator = path =>
     {
-        var env = WiringHome.ProcessEnvironment();
-        if (HookInstaller.ResolveClaude(WiringHome.RealHome, env) is not { } claude) return null;
+        var env = WiringEnvironment.ProcessEnvironment();
+        if (HookInstaller.ResolveClaude(AgentBarHome.RealHome, env) is not { } claude) return null;
         var out_ = ProcessRunner.Run(claude, new[] { "plugin", "validate", "--json", path }, Path.GetTempPath(), TimeSpan.FromSeconds(10));
         return out_ is null ? null : Encoding.UTF8.GetBytes(out_);
     };

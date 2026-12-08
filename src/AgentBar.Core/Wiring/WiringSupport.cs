@@ -6,48 +6,16 @@ using System.Text.Json.Nodes;
 
 namespace AgentBar.Core.Wiring;
 
-/// Where AgentBar's own state lives: `%USERPROFILE%\.agentbar`, unless
-/// `AGENTBAR_HOME` names another directory (`AgentBarHome.swift`).
+/// The environment the installer reads (node on PATH, `CLAUDE_CONFIG_DIR`, nvm's and
+/// Volta's variables) as a map a test can replace.
 ///
-/// A stand-in owned by the wiring units: the store that owns `AgentBarHome` proper is
-/// being ported elsewhere, and the installer, Diagnostics and the prefs only need
-/// the root. Same rules: only a fully qualified override counts, and it applies to
-/// the real home only, so a test that hands a function a temporary home means that
-/// home whatever the process environment says. A copy running under the override is
-/// a **sandbox** and wires nothing (`HookInstaller`).
-public static class WiringHome
+/// This was `WiringHome`, a stand-in for `AgentBarHome` while the two were ported apart.
+/// Every path lookup now goes to `AgentBarHome` (`Root`, `PathOf`, `RealHome`,
+/// `IsSandbox`); what is left is the one thing `AgentBarHome` does not model: the process
+/// environment as data, so a test hands the installer an empty one and a temporary home
+/// and means exactly that.
+public static class WiringEnvironment
 {
-    public const string Variable = "AGENTBAR_HOME";
-
-    /// The real profile directory.
-    public static string RealHome { get; } =
-        Environment.GetFolderPath(Environment.SpecialFolder.UserProfile);
-
-    /// The override in `environment`, if it is usable. A relative path would resolve
-    /// against whatever directory the app happened to start in, which nobody chose.
-    public static string? Override(IReadOnlyDictionary<string, string> environment)
-    {
-        if (!environment.TryGetValue(Variable, out var raw) || string.IsNullOrEmpty(raw)) return null;
-        if (!Path.IsPathFullyQualified(raw)) return null;
-        return Path.GetFullPath(raw);
-    }
-
-    /// Read once: a store that moved mid-session would leave its watcher behind.
-    public static string? Overridden { get; } = Override(ProcessEnvironment());
-
-    public static bool IsSandbox => Overridden is not null;
-
-    /// The state root for `home` (default: the real home).
-    public static string Root(string? home = null)
-    {
-        home ??= RealHome;
-        if (Overridden is not null && PathText.Same(home, RealHome)) return Overridden;
-        return Path.Combine(home, ".agentbar");
-    }
-
-    /// `Root(home)/rel`.
-    public static string Url(string rel, string? home = null) => Path.Combine(Root(home), rel);
-
     /// The process environment as a case-insensitive map (Windows variables are).
     public static IReadOnlyDictionary<string, string> ProcessEnvironment()
     {

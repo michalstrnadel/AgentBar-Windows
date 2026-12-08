@@ -41,7 +41,7 @@ internal sealed class TempHome : IDisposable
                                      string? node = "/opt/homebrew/bin/node", string? claudeVersion = null) => new()
     {
         Home = Path,
-        Environment = WiringHome.EmptyEnvironment,
+        Environment = WiringEnvironment.EmptyEnvironment,
         Node = node,
         Log = Log,
         Disabled = (off ?? Array.Empty<string>()).ToHashSet(),

@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using System.Linq;
 using System.Windows;
 using System.Windows.Controls;
+using AgentBar.Core.Blast;
 using AgentBar.Core.Requests;
 using AgentBar.Core.Sessions;
 using AgentBar.Core.Surfaces;

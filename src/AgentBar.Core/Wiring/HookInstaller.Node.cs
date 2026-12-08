@@ -1,3 +1,5 @@
+using AgentBar.Core.Home;
+
 namespace AgentBar.Core.Wiring;
 
 public static partial class HookInstaller
@@ -88,9 +90,9 @@ public static partial class HookInstaller
     /// then `claude --version`, which only an npm-installed Claude Code needs.
     public static string? ClaudeCodeVersion(string? home = null, IReadOnlyDictionary<string, string>? env = null)
     {
-        home ??= WiringHome.RealHome;
+        home ??= AgentBarHome.RealHome;
         if (ClaudeModWiring.InstalledCLIVersion(home) is { } v) return v;
-        if (ResolveClaude(home, env ?? WiringHome.ProcessEnvironment()) is not { } claude) return null;
+        if (ResolveClaude(home, env ?? WiringEnvironment.ProcessEnvironment()) is not { } claude) return null;
         var out_ = ProcessRunner.Run(claude, new[] { "--version" }, Path.GetTempPath(), TimeSpan.FromSeconds(5));
         return out_ is null ? null : ClaudeModWiring.ParseVersion(out_);
     }
