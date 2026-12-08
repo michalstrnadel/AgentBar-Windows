@@ -136,6 +136,17 @@ public static class MenuBuilder
             case MenuEntry.Usage u:
                 yield return new MenuItem { Header = new UsageMeterView(u.Readings, dark: false), IsHitTestVisible = false, Tag = e };
                 break;
+            case MenuEntry.ContinueElsewhere ce:
+            {
+                // Right under the meter that says so: carry it on in another agent. The
+                // submenu opens the launcher filled in; Enter is still the person's.
+                var items = Extras.HandoffMenu.HandoffItems(ce.Session, Seams.RunningOut(ce.Session));
+                if (items.Count == 0) break;
+                var item = new MenuItem { Header = ce.Title, ToolTip = ce.ToolTip, Tag = e };
+                foreach (var sub in items) item.Items.Add(sub);
+                yield return item;
+                break;
+            }
             case MenuEntry.Today t:
                 yield return TodayRow(t, e);
                 break;

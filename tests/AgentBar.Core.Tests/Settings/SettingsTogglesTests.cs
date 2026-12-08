@@ -1,7 +1,9 @@
+using AgentBar.Core.Extras;
 using AgentBar.Core.Games;
 using AgentBar.Core.Mascot;
 using AgentBar.Core.Settings;
 using AgentBar.Core.Surfaces;
+using AgentBar.Core.Usage;
 
 namespace AgentBar.Core.Tests.Settings;
 
@@ -34,10 +36,10 @@ public class SettingsTogglesTests
     {
         var d = new MemoryPrefs();
         foreach (var t in Local()) t.Set(d, true);
-        Assert.True(ExtrasPrefs.SoundsEnabled(d));
-        Assert.True(ExtrasPrefs.NotifyApprovals(d));
-        Assert.True(ExtrasPrefs.NotifyCollisions(d));
-        Assert.True(ExtrasPrefs.AutoUpdate(d));
+        Assert.True(ExtrasPrefs.Read(d).SoundsEnabled);
+        Assert.True(ExtrasPrefs.Read(d).NotifyApprovals);
+        Assert.True(ExtrasPrefs.Read(d).NotifyCollisions);
+        Assert.True(UpdatePrefs.AutoUpdate(d));
         Assert.True(IslandVisibility.Prefs.HideWhenEmpty(d));
         Assert.True(IslandVisibility.Prefs.HideWhenAway(d));
         Assert.True(MascotPersonality.Prefs.Enabled(d));
@@ -56,24 +58,43 @@ public class SettingsTogglesTests
         {
             var expected = t.Id switch
             {
-                ExtrasPrefs.QuietWhenLookingKey or ExtrasPrefs.AutoUpdateKey or HoldClock.EnabledKey
+                ExtrasPrefs.Keys.QuietWhenLooking or UpdatePrefs.AutoUpdateKey or HoldClock.EnabledKey or SettingsToggles.LiveFeedKey
                     or Core.Sessions.Collisions.PrefKey => true,
                 _ => false,
             };
             Assert.True(expected == t.Get(d), t.Id);
         }
     }
+}
 
-    /// Stored as text, "" for none; a field typed with junk clears the budget.
+/// Swaps `UsagePrefs.Store`, so it runs in the collection that never swaps it twice at once.
+[Collection(AgentBar.Core.Tests.Usage.UsagePrefsCollection.Name)]
+public class SettingsBudgetTests
+{
+    /// The budget lives in the engine's store (`CostBudget.Limit`), so the field and
+    /// the amber chip read one value; a field typed with junk clears it.
     [Fact]
-    public void TheBudgetIsStoredAsInvariantText()
+    public void TheBudgetIsTheEnginesBudget()
     {
-        var d = new MemoryPrefs();
-        Assert.Null(SettingsChoices.Budget(d));
-        d.SetString(CostBudget.Key, "12.5");
-        Assert.Equal(12.5, SettingsChoices.Budget(d));
-        d.SetString(CostBudget.Key, "");
-        Assert.Null(SettingsChoices.Budget(d));
+        var saved = UsagePrefs.Store;
+        var dir = Path.Combine(Path.GetTempPath(), "agentbar-settings-budget-" + Guid.NewGuid().ToString("N"));
+        Directory.CreateDirectory(dir);
+        try
+        {
+            UsagePrefs.Store = new AgentBar.Core.Awake.AwakePrefsStore(Path.Combine(dir, "usage-prefs.json"));
+            Assert.Null(SettingsChoices.Budget());
+            Assert.Equal("12.50", SettingsChoices.SetBudget("$12.5"));
+            Assert.Equal(12.5, SettingsChoices.Budget());
+            Assert.Equal(12.5, CostBudget.Limit);
+            Assert.True(CostBudget.IsOver(13));
+            Assert.Equal("", SettingsChoices.SetBudget("abc"));
+            Assert.Null(CostBudget.Limit);
+        }
+        finally
+        {
+            UsagePrefs.Store = saved;
+            Directory.Delete(dir, recursive: true);
+        }
         Assert.Equal("", SettingsChoices.BudgetField(null));
         Assert.Equal("Never", SettingsChoices.QuietTitle(0));
         Assert.Equal("20 min", SettingsChoices.QuietTitle(20));

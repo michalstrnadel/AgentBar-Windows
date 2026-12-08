@@ -144,7 +144,19 @@ public sealed record ApprovalRequest
         return FromBytes(Path.GetFileName(path), data);
     }
 
+    /// Null for a file that is not a request. A string the reader cannot turn into text
+    /// (half a surrogate pair, `"\ud800"`) throws from deep inside the reader; any hook,
+    /// tool or person can write one into this folder, and one bad file must not take the
+    /// whole poll — and every other waiting request — down with it.
     public static ApprovalRequest? FromBytes(string fileName, byte[] data)
+    {
+        try { return Decode(fileName, data); }
+        catch (InvalidOperationException) { return null; }
+        catch (FormatException) { return null; }
+        catch (ArgumentException) { return null; }
+    }
+
+    private static ApprovalRequest? Decode(string fileName, byte[] data)
     {
         using var doc = JsonRead.Parse(data);
         if (doc is null || doc.RootElement.ValueKind != JsonValueKind.Object) return null;

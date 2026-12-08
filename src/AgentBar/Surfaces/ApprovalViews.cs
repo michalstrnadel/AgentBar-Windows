@@ -5,6 +5,7 @@ using System.Windows;
 using System.Windows.Automation;
 using System.Windows.Controls;
 using System.Windows.Media;
+using AgentBar.Core.Blast;
 using AgentBar.Core.Requests;
 using AgentBar.Core.Surfaces;
 using AgentBar.Rendering;
@@ -97,8 +98,8 @@ public sealed class ApprovalContextView : Border
     }
 
     /// The lines to show, each with its kind: '-' removed, '+' added, '~' a note, ' ' text.
-    /// TODO(port): macOS aligns the two sides with `LineDiff` and shows only what moved;
-    /// this shows the old lines then the new ones, capped.
+    /// An edit is a real diff (`ApprovalContextLines`, over `LineDiff`): only what moved,
+    /// with a line of context and a note wherever something was skipped.
     public static IEnumerable<(string Line, char Kind)> Lines(ApprovalRequest r)
     {
         switch (r.Context)
@@ -107,10 +108,14 @@ public sealed class ApprovalContextView : Border
                 foreach (var l in b.Command.Split('\n')) yield return (l, ' ');
                 break;
             case ApprovalContext.Diff d:
-                foreach (var l in d.Old.Split('\n').Where(x => x.Length > 0).Take(5)) yield return ("- " + l, '-');
-                foreach (var l in d.New.Split('\n').Where(x => x.Length > 0).Take(5)) yield return ("+ " + l, '+');
-                var more = d.More + d.Rest.Count;
-                if (more > 0) yield return ($"+{more} more edit{(more == 1 ? "" : "s")}", '~');
+                foreach (var l in ApprovalContextLines.Lines(d))
+                    yield return l.Kind switch
+                    {
+                        ApprovalContextLines.Kind.Del => ("- " + l.Text, '-'),
+                        ApprovalContextLines.Kind.Add => ("+ " + l.Text, '+'),
+                        ApprovalContextLines.Kind.Gap => (l.Text, '~'),
+                        _ => ("  " + l.Text, ' '),
+                    };
                 break;
             case ApprovalContext.Write w:
                 if (w.Target is { } t) yield return (t.Text, '~');

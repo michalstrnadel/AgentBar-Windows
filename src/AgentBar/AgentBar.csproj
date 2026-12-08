@@ -34,6 +34,12 @@
     <Resource Include="Resources\art\**\*.png" />
   </ItemGroup>
 
+  <!-- The release notes beside the exe: Settings ▸ What's New reads them (`ReleaseNotes.BundledPath`).
+       Not bundled into the single-file exe, so `AppContext.BaseDirectory` finds them on disk. -->
+  <ItemGroup>
+    <Content Include="..\..\CHANGELOG.md" Link="CHANGELOG.md" CopyToOutputDirectory="PreserveNewest" ExcludeFromSingleFile="true" />
+  </ItemGroup>
+
   <!-- Ship the hook scripts next to the exe; HookInstaller copies them to ~/.agentbar/hooks. -->
   <ItemGroup>
     <Content Include="..\..\scripts\hooks\**\*.js" Link="hooks\%(RecursiveDir)%(Filename)%(Extension)" CopyToOutputDirectory="PreserveNewest" />

@@ -1,5 +1,6 @@
 using AgentBar.Core.Requests;
 using AgentBar.Core.Sessions;
+using AgentBar.Core.Usage;
 
 namespace AgentBar.Core.Surfaces;
 
@@ -61,10 +62,12 @@ public interface IDemoApproval
     void Finish(string behavior);
 }
 
-/// One finished session in today's digest.
-public sealed record HistoryLine(string AgentId, string AgentName, string Text, string Cwd, bool Failed);
+/// One finished session in today's digest. `Worked` is how long it worked today, null
+/// when nobody could time it (the day strip draws such a bar at its floor width).
+public sealed record HistoryLine(string AgentId, string AgentName, string Text, string Cwd, bool Failed,
+                                 double? Worked = null);
 
-/// TODO(port/recap): `HistoryStore` + `HistoryDigest` — "what finished today".
+/// `HistoryStore` + `HistoryDigest` — "what finished today" (`Integration.HistoryDigestSeam`).
 public interface IHistoryDigest
 {
     /// The headline ("4 sessions · 2h 10m") and the lines behind it, newest first.
@@ -73,11 +76,12 @@ public interface IHistoryDigest
     string? LastUsedProvider();
 }
 
-/// One provider's quota, as the meter draws it (macOS `UsageCenter.Reading`).
+/// One line of the quota block, as the meter draws it (macOS `UsageMeterView`'s rows):
+/// a window with its bar, or — `HasMeter` false — a provider's sentence with none.
 public sealed record UsageReading(string Provider, string Label, double Fraction, string Detail,
-                                  string? ResetsIn = null, bool Stale = false, uint Tint = 0);
+                                  string? ResetsIn = null, bool Stale = false, uint Tint = 0, bool HasMeter = true);
 
-/// TODO(port/recap): `UsageCenter` — what each provider has left.
+/// `UsageCenter` — what each provider has left (`Integration.UsageCenterSeam`).
 public interface IUsageCenter
 {
     IReadOnlyList<UsageReading> Readings();
@@ -87,8 +91,8 @@ public interface IUsageCenter
     IReadOnlyList<UsageReading> Relevant(IReadOnlyList<UsageReading> all, IReadOnlySet<string> active, string? lastUsed);
 }
 
-/// TODO(port/recap): `ReplayTurn` — a row's "Replay Last Turn…", opened only from that
-/// click, inside the Your Day window.
+/// `ReplayTurn` — a row's "Replay Last Turn…", opened only from that click, inside the
+/// Your Day window (the app's `RecapReplay`).
 public interface IReplay
 {
     bool CanReplay(Session session);
@@ -98,8 +102,8 @@ public interface IReplay
 }
 
 /// The later-wave windows and services. Every member is a click's consequence.
-/// Settings, Welcome and the rule sheet are the app's `AppWindows`; the launcher is a
-/// later wave's (TODO(port/extras): `ShowLauncher`, `LauncherShortcutEnabled`).
+/// Settings, Welcome and the rule sheet are the app's `AppWindows`; the launcher is the
+/// extras' (`ExtrasHost.Windows` wraps the one with the other).
 public interface IAppWindows
 {
     void ShowSettings(string? page = null);
@@ -111,7 +115,7 @@ public interface IAppWindows
     void AddRule(string decision, ApprovalRequest request, string cwd);
 }
 
-/// TODO(later wave): `SoundCenter`.
+/// `SoundCenter` (the extras').
 public interface ISounds
 {
     bool Enabled { get; set; }
@@ -133,6 +137,9 @@ public static class Seams
     public static IReplay Replay { get; set; } = new NoReplay();
     public static IAppWindows Windows { get; set; } = new NoWindows();
     public static ISounds Sounds { get; set; } = new NoSounds();
+    /// When this session's quota runs out at the current pace, if within half an hour
+    /// (`Handoff.RunningOut` over `UsageCenter` and `UsagePace`). Null by default.
+    public static Func<Session, UsagePace.Forecast?> RunningOut { get; set; } = _ => null;
 
     private sealed class NoBlastRadius : IBlastRadius
     {

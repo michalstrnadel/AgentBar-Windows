@@ -105,10 +105,14 @@ public sealed class ExtrasHost : IDisposable
         _approvalsWereOn = ExtrasPrefs.Read(prefs).NotifyApprovals;
     }
 
+    /// The attached extras, for the surfaces' row menus (`HandoffMenu`). Null before
+    /// `Attach` and after `Dispose`.
+    public static ExtrasHost? Shared { get; private set; }
+
     /// The one entry point. `prefs` is the app's settings store (`SurfacePrefs.Shared`),
     /// `actions` the one path every answer goes through (`AgentActions.Shared`).
     public static ExtrasHost Attach(IPrefsStore prefs, AgentActions actions, Dispatcher dispatcher) =>
-        new(prefs, actions, dispatcher);
+        Shared = new(prefs, actions, dispatcher);
 
     /// `Seams.Windows` with the launcher filled in; every other member is `inner`'s.
     public IAppWindows Windows(IAppWindows inner) => new AppWindows(this, inner);
@@ -141,6 +145,17 @@ public sealed class ExtrasHost : IDisposable
         _phone.SettingsChanged();
     }
 
+    // MARK: - Settings ▸ Notifications
+
+    /// A sample banner, from the page's "Send a test".
+    public void NotifyPreview() => _toasts.Preview();
+
+    /// Why Windows is not showing AgentBar's banners, when it is not; else null.
+    public string? NotifyProblem() => _toasts.Problem();
+
+    /// A banner on screen must not outlive the switch that allowed it.
+    public void WithdrawNotifications() => _notifier.WithdrawAll();
+
     /// The first poll has landed: a link held since launch runs now.
     public void StoresReady() => _links.StoresReady();
 
@@ -153,8 +168,9 @@ public sealed class ExtrasHost : IDisposable
     // MARK: - Handoff ("Continue in…")
 
     /// The rows for a session's "Continue in" submenu, for either surface to draw.
-    public List<Handoff.MenuItem> HandoffItems(Session s) =>
-        Handoff.Menu(s, Core.Extras.Launcher.LaunchableAgents(LauncherRunner.Finder()), Directory.Exists);
+    /// `runsOutIn` ("15:40") heads it when the session's quota is about to run out.
+    public List<Handoff.MenuItem> HandoffItems(Session s, string? runsOutIn = null) =>
+        Handoff.Menu(s, Core.Extras.Launcher.LaunchableAgents(LauncherRunner.Finder()), Directory.Exists, runsOutIn);
 
     /// A click on "Continue in ▸ agent": the launcher, filled in. Enter is still yours.
     public void ContinueIn(Session s, Agent agent)
@@ -205,6 +221,7 @@ public sealed class ExtrasHost : IDisposable
         _phone.Dispose();
         _sounds.Dispose();
         _launcher.Close();
+        if (ReferenceEquals(Shared, this)) Shared = null;
     }
 
     /// What a link opens. Every member shows something and waits for the person.
@@ -218,8 +235,14 @@ public sealed class ExtrasHost : IDisposable
         public void ShowLauncher(URLCommands.Prefill prefill) => _host._launcher.Show(prefill);
         public void ShowSettings(string? page) => Seams.Windows.ShowSettings(page);
         public void ShowWelcome() => Seams.Windows.ShowWelcome();
-        public void ShowRecap(URLCommands.RecapRange range) => Seams.Replay.OpenYourDay();
-        public void ShowWrapped() => Seams.Replay.OpenYourDay();
+        /// Opens Your Day on the range the link named; it never saves, copies or shares.
+        public void ShowRecap(URLCommands.RecapRange range) => Recap.WrapWindow.OpenFromLink(range switch
+        {
+            URLCommands.RecapRange.Week => "week",
+            URLCommands.RecapRange.Month => "month",
+            _ => "day",
+        });
+        public void ShowWrapped() => Recap.WrapWindow.OpenFromLink("year");
     }
 
     private sealed class AppWindows : IAppWindows

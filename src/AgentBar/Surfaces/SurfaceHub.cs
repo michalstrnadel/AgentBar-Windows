@@ -10,8 +10,11 @@ using AgentBar.Core.Requests;
 using AgentBar.Core.Sessions;
 using AgentBar.Core.Surfaces;
 using AgentBar.Island;
+using AgentBar.Extras;
 using AgentBar.Stores;
 using AgentBar.Tray;
+using AgentBar.Core.Usage;
+using AgentBar.Core.Recap;
 
 namespace AgentBar.Surfaces;
 
@@ -30,6 +33,20 @@ public sealed class SurfaceHub : IDisposable
 
     private IReadOnlyList<Session> _sessions = Array.Empty<Session>();
     private IReadOnlyList<ApprovalRequest> _requests = Array.Empty<ApprovalRequest>();
+    private ExtrasHost? _extras;
+    private bool _storesReady;
+
+    /// Toasts, sounds, the phone, the launcher and links (`ExtrasHost`), attached by the
+    /// app before `Start`: they read the same poll every surface does, never a demo.
+    public ExtrasHost? Extras
+    {
+        get => _extras;
+        set
+        {
+            _extras = value;
+            _extras?.Apply(_sessions, _requests);
+        }
+    }
 
     public SurfaceHub()
     {
@@ -46,9 +63,13 @@ public sealed class SurfaceHub : IDisposable
         // Rules answer before a request reaches a surface; Claude Code's own decisions
         // go to the ledger as its, never yours.
         DecisionWiring.Attach(_sessionStore, _requestStore, () => _sessions);
-        // Settings ▸ General's Collision Radar switch and Usage's budget, read per pass.
+        // Settings ▸ General's Collision Radar switch, read per pass.
         _sessionStore.CollisionRadarEnabled = () => SurfacePrefs.Shared.GetBool(Collisions.PrefKey) ?? true;
-        _sessionStore.IsOverBudget = CostBudget.IsOver;
+        // The recap's and usage's half, before the store starts: the budget
+        // (`CostBudget.IsOver`), the live Claude quota, Codex's rollouts, and every
+        // published list fed to the timeline, the context trend, the history and the
+        // work diff — subscribed first, so a row is drawn from a timeline that has seen it.
+        RecapWiring.Wire(_sessionStore);
     }
 
     public void Start()
@@ -57,6 +78,7 @@ public sealed class SurfaceHub : IDisposable
         _requestStore.Changed += OnRequests;
         SurfacePrefs.Changed += OnSettingsChanged;
         UpdateChecker.Shared.Changed += OnAppStateChanged;
+        UsageCenter.Shared.Changed += OnUsageChanged;
         KeepAwake.Shared.Changed += OnAppStateChanged;
         KeepAwake.Shared.Changed += Seams.Windows.RefreshSettingsIfVisible;
         // "Try an approval": the demo row joins what every surface draws. Its timer
@@ -74,13 +96,18 @@ public sealed class SurfaceHub : IDisposable
     private void OnSessions(IReadOnlyList<Session> sessions)
     {
         _sessions = sessions;
-        ContextTrend.Shared.Observe(sessions);
-        SessionTimeline.Shared.Observe(sessions);
         _mascot.Update(DemoApproval.Shared.Merged(sessions));
         // "While agents work" and sleep-when-done read the same rows the surfaces do.
         KeepAwake.Shared.Observe(sessions.Select(s => new AwakeSession(
             s.State.Raw(), s.Entrypoint, s.Decayed, s.Ts)).ToList());
         Push();
+        // A link that launched the app waited for this: before the first poll there is
+        // no session for `agentbar://focus` to find.
+        if (!_storesReady && _extras is not null)
+        {
+            _storesReady = true;
+            _extras.StoresReady();
+        }
     }
 
     private void OnRequests(IReadOnlyList<ApprovalRequest> requests)
@@ -95,6 +122,20 @@ public sealed class SurfaceHub : IDisposable
         var requests = DemoApproval.Shared.Merged(_requests);
         _tray.Apply(sessions, requests);
         _island.Apply(sessions, requests);
+        // The real rows only: a made-up request must never reach a toast or a phone.
+        _extras?.Apply(_sessions, _requests);
+    }
+
+    /// A quota moved: the island's footer meter and the menu's block redraw.
+    private void OnUsageChanged()
+    {
+        var d = System.Windows.Application.Current?.Dispatcher;
+        if (d is null) return;
+        d.BeginInvoke(() =>
+        {
+            _island.SettingsChanged();
+            _tray.AppStateChanged();
+        });
     }
 
     private void Republish()
@@ -112,6 +153,7 @@ public sealed class SurfaceHub : IDisposable
         ApplyPresentation();
         _shortcuts.Apply();
         _island.SettingsChanged();
+        _extras?.SettingsChanged();
     }
 
     private void OnAppStateChanged() => _tray.AppStateChanged();
@@ -128,9 +170,11 @@ public sealed class SurfaceHub : IDisposable
     {
         SurfacePrefs.Changed -= OnSettingsChanged;
         UpdateChecker.Shared.Changed -= OnAppStateChanged;
+        UsageCenter.Shared.Changed -= OnUsageChanged;
         KeepAwake.Shared.Changed -= OnAppStateChanged;
         KeepAwake.Shared.Changed -= Seams.Windows.RefreshSettingsIfVisible;
         DemoApproval.Shared.OnChange = () => { };
+        _extras?.Dispose();
         _shortcuts.Dispose();
         _sessionStore.Dispose();
         _requestStore.Dispose();

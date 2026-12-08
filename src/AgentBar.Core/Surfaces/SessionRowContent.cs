@@ -1,4 +1,5 @@
 using AgentBar.Core.Sessions;
+using AgentBar.Core.Usage;
 
 namespace AgentBar.Core.Surfaces;
 

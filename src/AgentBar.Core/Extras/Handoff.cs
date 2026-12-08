@@ -1,5 +1,6 @@
 using AgentBar.Core.Agents;
 using AgentBar.Core.Sessions;
+using AgentBar.Core.Usage;
 
 namespace AgentBar.Core.Extras;
 
@@ -25,6 +26,27 @@ public static class Handoff
         "copilot" => "Copilot",
         _ => null,
     };
+
+    /// When this session's quota runs out at the current pace, if that is within half an
+    /// hour — the moment to think about carrying on elsewhere. Null for a session that is
+    /// not working, or whose provider says nothing that soon. `forecast` is overridable so
+    /// the choice is testable without a live pace; the app passes `UsagePace.Shared`.
+    public static UsagePace.Forecast? RunningOut(Session s, IReadOnlyList<UsageCenter.Reading> readings,
+                                                 Func<string, UsageWindow, UsagePace.Forecast?>? forecast = null,
+                                                 DateTimeOffset? now = null)
+    {
+        var at = now ?? DateTimeOffset.UtcNow;
+        if (!(s.State.IsWorking() || s.State == SessionState.Done) || s.Decayed || s.Entrypoint == "cloud") return null;
+        if (Provider(s.AgentId) is not { } p || readings.FirstOrDefault(r => r.Provider == p) is not { } reading) return null;
+        var fit = forecast ?? ((provider, w) => UsagePace.Shared.ForecastFor(provider, w));
+        return reading.Windows
+            .Where(w => !w.Expired(at))
+            .Select(w => fit(p, w))
+            .OfType<UsagePace.Forecast>()
+            .Where(f => UsagePace.Urgent(f, at))
+            .OrderBy(f => f.RunsOutAt)
+            .FirstOrDefault();
+    }
 
     /// The agents it can go to: every one this PC can start, except the one it is
     /// leaving — those that take a prompt first, because the point is the prompt.

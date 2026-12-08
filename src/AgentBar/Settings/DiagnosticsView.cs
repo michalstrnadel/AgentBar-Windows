@@ -8,6 +8,7 @@ using AgentBar.Core.Integration;
 using AgentBar.Core.Settings;
 using AgentBar.Core.Wiring;
 using AgentBar.Decisions;
+using AgentBar.Extras;
 using AgentBar.Stores;
 using AgentBar.Surfaces;
 

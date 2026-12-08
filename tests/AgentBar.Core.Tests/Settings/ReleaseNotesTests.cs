@@ -183,4 +183,17 @@ public class ReleaseNotesTests
         dir.Sub("hooks");
         Assert.True(LooksLikeExistingInstall(Array.Empty<string>(), dir.Path));
     }
+
+    /// The repository's own CHANGELOG — the file the build ships beside the exe — reads,
+    /// and its `[Unreleased]` section is never presented as something that shipped.
+    [Fact]
+    public void TheShippedChangelogReadsAndHidesUnreleased()
+    {
+        var path = Path.Combine(AgentBar.Core.Tests.Games.ArtFiles.RepoRoot, "CHANGELOG.md");
+        Assert.True(File.Exists(path));
+        var text = File.ReadAllText(path);
+        Assert.Contains("## [Unreleased]", text);
+        Assert.All(Load(path), r => Assert.Matches(@"^\d+\.\d+\.\d+$", r.Version));
+        Assert.Empty(Parse("## [Unreleased]\n\n- Work in progress.\n"));
+    }
 }

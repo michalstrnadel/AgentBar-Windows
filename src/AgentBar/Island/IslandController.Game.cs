@@ -7,6 +7,7 @@ using AgentBar.Core.Sessions;
 using AgentBar.Core.Surfaces;
 using AgentBar.Games;
 using AgentBar.Surfaces;
+using AgentBar.Core.Usage;
 
 namespace AgentBar.Island;
 

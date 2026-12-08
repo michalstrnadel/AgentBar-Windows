@@ -4,8 +4,10 @@ using System.Linq;
 using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Media;
+using AgentBar.Core.Extras;
 using AgentBar.Core.Settings;
-using AgentBar.Stores;
+using AgentBar.Core.Surfaces;
+using AgentBar.Extras;
 using AgentBar.Surfaces;
 
 namespace AgentBar.Settings;
@@ -54,15 +56,15 @@ public sealed partial class SettingsWindow
         if (_items.TryGetValue(SettingsPage.WhatsNew, out var item)) item.ShowsDot = unread;
     }
 
-    /// The updater's state in What's New's words. Windows' updater has no "ready" stage:
-    /// it hands over to the installer when you click.
-    public static (UpdatePhase Phase, string Version) Phase(UpdateChecker u) => u.Status switch
+    /// The updater's state in What's New's words.
+    public static (UpdatePhase Phase, string Version) Phase(UpdateChecker u) => u.Status.State switch
     {
-        UpdateChecker.State.Checking => (UpdatePhase.Checking, ""),
-        UpdateChecker.State.UpToDate => (UpdatePhase.UpToDate, ""),
-        UpdateChecker.State.Available => (UpdatePhase.Available, u.LatestVersion ?? ""),
-        UpdateChecker.State.Downloading => (UpdatePhase.Downloading, u.LatestVersion ?? ""),
-        UpdateChecker.State.Failed => (UpdatePhase.Failed, ""),
+        UpdateStatus.Kind.Checking => (UpdatePhase.Checking, ""),
+        UpdateStatus.Kind.UpToDate => (UpdatePhase.UpToDate, ""),
+        UpdateStatus.Kind.Available => (UpdatePhase.Available, u.LatestVersion ?? ""),
+        UpdateStatus.Kind.Downloading => (UpdatePhase.Downloading, u.LatestVersion ?? ""),
+        UpdateStatus.Kind.Ready => (UpdatePhase.Ready, u.LatestVersion ?? ""),
+        UpdateStatus.Kind.Failed => (UpdatePhase.Failed, ""),
         _ => (UpdatePhase.Idle, ""),
     };
 
@@ -87,7 +89,7 @@ public sealed partial class SettingsWindow
         // room for a switch, and "Check for Updates" was cut short.
         _whatsNewHost.Children.Add(SettingsChrome.Card(
             SettingsChrome.Row($"AgentBar {Current}", null, button),
-            Note(WhatsNewPage.StatusLine(phase, version, ExtrasPrefs.AutoUpdate(d)))));
+            Note(WhatsNewPage.StatusLine(phase, version, UpdatePrefs.AutoUpdate(d)))));
 
         var unread = unseen.Select(r => r.Version).Concat(_freshNotes).ToHashSet();
         var shown = WhatsNewPage.Shown(all, Current, unread, WhatsNewPage.OlderNotesShown);

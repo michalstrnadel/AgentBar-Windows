@@ -7,6 +7,7 @@ using System.Windows;
 using System.Windows.Controls;
 using AgentBar.Awake;
 using AgentBar.Core.Awake;
+using AgentBar.Core.Extras;
 using AgentBar.Core.Ledger;
 using AgentBar.Core.Rules;
 using AgentBar.Core.Settings;
@@ -14,6 +15,7 @@ using AgentBar.Core.Surfaces;
 using AgentBar.Decisions;
 using AgentBar.Input;
 using AgentBar.Island;
+using AgentBar.Extras;
 using AgentBar.Stores;
 using AgentBar.Surfaces;
 
@@ -347,13 +349,13 @@ public sealed partial class SettingsWindow
     {
         var d = SurfacePrefs.Shared;
         foreach (var (t, sw) in _toggles) sw.On = t.Get(d);
-        _volume.Value = ExtrasPrefs.SoundVolume(d);
+        _volume.Value = ExtrasPrefs.Read(d).SoundVolume;
         SettingsChrome.Select(_presentation, Presentations.Current(d));
         SyncPresentation();
         SettingsChrome.Select(_quiet, QuietWatch.Read(d));
         _autostart.On = Autostart.Enabled;
         _awakeShortcut.On = KeepAwakePrefs.Shortcut();
-        _budget.Text = SettingsChoices.BudgetField(SettingsChoices.Budget(d));
+        _budget.Text = SettingsChoices.BudgetField(SettingsChoices.Budget());
         if (_exportRange.SelectedIndex < 0) _exportRange.SelectedIndex = 2;
         _modBand.On = ModBandPrefs.IsOn();
         _rulesView.Reload();
@@ -395,7 +397,7 @@ public sealed partial class SettingsWindow
 
     private void SyncSoundControls()
     {
-        var on = ExtrasPrefs.SoundsEnabled(SurfacePrefs.Shared);
+        var on = ExtrasPrefs.Read(SurfacePrefs.Shared).SoundsEnabled;
         _volume.IsEnabled = on;
         _volumeTest.IsEnabled = on;
     }
@@ -413,7 +415,7 @@ public sealed partial class SettingsWindow
     private void NotificationToggled(SettingsToggle t)
     {
         // A banner already on screen must not outlive the setting that allowed it.
-        if (t.Id == ExtrasPrefs.NotifyApprovalsKey && !t.Get(SurfacePrefs.Shared)) SettingsSeams.Extras.NotifyWithdrawAll();
+        if (t.Id == ExtrasPrefs.Keys.NotifyApprovals && !t.Get(SurfacePrefs.Shared)) SettingsSeams.Extras.NotifyWithdrawAll();
         SyncNotificationCaption();
     }
 
@@ -423,17 +425,18 @@ public sealed partial class SettingsWindow
     private void SyncNotificationCaption()
     {
         var d = SurfacePrefs.Shared;
-        var problem = ExtrasPrefs.NotifyAny(d) ? SettingsSeams.Extras.NotifyProblem() : null;
+        var any = ExtrasPrefs.Read(d).AnyNotification;
+        var problem = any ? SettingsSeams.Extras.NotifyProblem() : null;
         _notifyCaption.Text = problem ?? ExtrasPrefs.NotifyCaption;
         _notifyCaption.Foreground = problem is null ? SettingsChrome.Secondary : DecisionsChrome.Caution;
         _notifySettings.Visibility = problem is null ? Visibility.Collapsed : Visibility.Visible;
-        _notifyTest.IsEnabled = ExtrasPrefs.NotifyAny(d) && SettingsSeams.Extras.Available;
+        _notifyTest.IsEnabled = any && SettingsSeams.Extras.Available;
     }
 
     private void BudgetChanged()
     {
         if (_reloading) return;
-        var shown = SettingsChoices.SetBudget(SurfacePrefs.Shared, _budget.Text);
+        var shown = SettingsChoices.SetBudget(_budget.Text);
         if (_budget.Text != shown) _budget.Text = shown;
         Changed();
     }
