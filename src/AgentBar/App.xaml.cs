@@ -37,7 +37,7 @@ public partial class App : Application
 
         // Idempotent: refresh the bundled hook scripts and wire them into each agent's
         // config. Runs on a background thread; failures retry next launch.
-        HookInstaller.InstallIfNeeded();
+        _ = AgentBar.Core.Wiring.HookInstaller.InstallIfNeeded();
     }
 
     private static void EnsureDirectories()
