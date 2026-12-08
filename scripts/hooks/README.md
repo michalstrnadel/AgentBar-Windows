@@ -1,30 +1,41 @@
 # Hooks (Windows)
 
-The AgentBar hook scripts, Windows-adapted. Same `~/.agentbar` JSON contract; the
-differences are OS-specific:
+The macOS AgentBar hook scripts as of 1.68.1, copied and kept Windows-ready. Same
+`~/.agentbar` file protocol (`docs/protocol.md` in the macOS repo is normative); the
+differences are OS-specific and small:
 
-- **Liveness:** `tasklist /FI "IMAGENAME eq AgentBar.exe"`.
-- **Relaunch:** read the app path from `%USERPROFILE%\.agentbar\app-path` (written by the
-  app on first run) and spawn it, instead of `open -b <bundle-id>`. Idempotent — only
-  launches when no instance is running.
-- **Terminal:** `WT_SESSION` -> `"WindowsTerminal"`, else `TERM_PROGRAM` (usually empty).
+- **Is the app up:** the app heartbeats `%USERPROFILE%\.agentbar\watcher.json`
+  (`{"pid":…,"ts":…}`, every 15 s) — the same heartbeat the cross-platform CLI's
+  `watch` writes, which every hook already reads. No `tasklist` spawn per event.
+- **Relaunch:** the app writes its own exe path to `~/.agentbar/app-path` at startup;
+  `relaunch()` starts that file with `--background` when nothing answers. macOS keeps
+  `open -b`; Linux has no app to start.
+- **Terminal:** `WT_SESSION` → `"WindowsTerminal"` when `TERM_PROGRAM` is unset.
+- **`permission.js`** also handles `SIGBREAK`: Windows sends no `SIGTERM` to a hook
+  its host kills, and an unhandled exit would strand the request file.
 
-All writes stay atomic (`<file>.<pid>.tmp` + rename) and every hook exits fast so it
-never blocks the host agent.
+All writes stay atomic (`<file>.<pid>.tmp` + rename) and every hook exits fast, so a
+hook never blocks its host agent. `permission.js` is the one that waits, and only while
+the session already waits on the human; it always times out to the terminal prompt.
 
-## Ported so far
-- `claude/lifecycle.js` — SessionStart / SessionEnd.
-- `claude/update.js` — prompt / pre / post / stop state.
-- `claude/permission.js` — blocking PermissionRequest approval hook. Windows delta:
-  app-running probe uses `tasklist`, and it handles `SIGINT`/`SIGBREAK`
-  (Windows doesn't deliver `SIGTERM`) so a killed hook still cleans up its request file.
-- `codex/notify.js` — Codex notify adapter (`notify = ["node", "<path>"]` in
-  `%USERPROFILE%\.codex\config.toml`). Completion-only; no live "working" signal.
-- `cursor/cursor.js`, `gemini/gemini.js` — CLI hook bridges. Windows delta: `tasklist`
-  liveness + relaunch via the `~/.agentbar/app-path` marker.
+## Agents
 
-## Not hook-driven
-- `copilot/`, `antigravity/` — README only. Copilot uses best-effort keystroke approval
-  from the popover; Antigravity is an IDE (see each dir's README).
+`claude/` (also Copilot and Qwen), `codex/`, `cursor/`, `gemini/`, `antigravity/`,
+`opencode/` (a plugin file), and the `agentbar report` bridges `aider/`, `goose/`,
+`cline/`, `amp/`. Each directory's README says what it hears and what it can't.
 
-Keep these in sync whenever the `~/.agentbar` state/approval contract changes.
+## Tests
+
+The macOS suites run unchanged against this copy (bash + node, any OS):
+
+```bash
+./scripts/test/permission-hook-test.sh
+./scripts/test/bridge-hooks-test.sh
+./scripts/test/opencode-plugin-test.sh
+./scripts/test/contract-test.sh
+```
+
+## Updating from macOS
+
+Copy `Scripts/hooks/` from the macOS repo over `scripts/hooks/`, then re-apply the
+deltas above (`relaunch()`, `WT_SESSION`, `SIGBREAK`) and run the suites.
