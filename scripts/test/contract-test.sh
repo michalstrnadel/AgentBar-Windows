@@ -421,19 +421,24 @@ PAYLOAD='{"session_id":"ctsess","cwd":"/tmp/ct"}' \
   bridge "claude lifecycle.js start" "" "$H/claude/lifecycle.js" start
 
 # --- the rules engine's clauses still have their tests -------------------------
-# P11's other half lives in Swift. A clause whose test was deleted would leave this
-# suite green, so the numbered tests are looked for by name.
-for clause in "RuleEngineTests.swift:F15" "RulesStoreTests.swift:F16" "RulesStoreTests.swift:F17" \
-              "RuleEngineTests.swift:F18" "RuleEngineTests.swift:F21" "RuleEngineTests.swift:F22"; do
+# P11's other half lives in the C# Core (src/AgentBar.Core/Rules). A clause whose test
+# was deleted would leave this suite green, so the numbered tests are looked for by the
+# `**Fnn` marker in their doc comment, as the Swift ones are.
+T_RULES=tests/AgentBar.Core.Tests/Rules
+T_FIX=tests/AgentBar.Core.Tests/Fixtures
+for clause in "RuleEngineTests.cs:F15" "RulesStoreTests.cs:F16" "RulesStoreTests.cs:F17" \
+              "RuleEngineTests.cs:F18" "RuleEngineTests.cs:F21" "RuleEngineTests.cs:F22"; do
   f="${clause%%:*}"; n="${clause##*:}"
-  check "P11/P18 $n is still held by $f" 'grep -q "\*\*$n" "Tests/AgentBarTests/$f"'
+  check "P11/P18 $n is still held by $f" 'grep -q "\*\*$n" "$T_RULES/$f"'
 done
-# F19 and F20 are held by the shared fixtures both halves read (SharedFixtureTests,
-# cli-test.sh), not by a numbered test.
+# F19 and F20 are held by the shared fixtures every half reads (RuleFixtureTests here,
+# SharedFixtureTests.swift and cli-test.sh on macOS), not by a numbered test.
 check "P18 F19 is still a rule-matching fixture" \
-  'grep -q "a leading U+FEFF the reader drops" Tests/Fixtures/rule-matching/cases.json'
+  'grep -q "a leading U+FEFF the reader drops" "$T_FIX/rule-matching/cases.json"'
 check "P11 F20 is still a rules-file fixture" \
-  'grep -q "\"a trailing comma\"" Tests/Fixtures/rules-file/cases.json && grep -q "a key written twice in a rule: deny, then allow" Tests/Fixtures/rules-file/cases.json'
+  'grep -q "\"a trailing comma\"" "$T_FIX/rules-file/cases.json" && grep -q "a key written twice in a rule: deny, then allow" "$T_FIX/rules-file/cases.json"'
+check "P18 the shared rule fixtures are still read by a test" \
+  'grep -q "\"rule-matching\"" "$T_RULES/RuleFixtureTests.cs" && grep -q "\"rules-file\"" "$T_RULES/RuleFixtureTests.cs"'
 
 # --- the invariant itself, over everything the failure paths printed -----------
 check "every failure path was recorded ($NOUT of them)" '[ "$NOUT" -ge 150 ]'
