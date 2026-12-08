@@ -23,8 +23,8 @@ you do, or a rule you wrote yourself, and every answer is written down.
 <p align="center"><sub>Illustration. Screenshots from a real PC are on the way.</sub></p>
 
 AgentBar for Windows is a native port of [AgentBar for macOS](https://github.com/michalstrnadel/AgentBar)
-1.68.1, written in C# with .NET 8 and WPF. It is a small, self-contained exe: no
-installer, no service, no account, no telemetry.
+1.68.1, written in C# with .NET 8 and WPF. It is a small, self-contained exe, installed
+per user or run from a folder: no admin rights, no service, no account, no telemetry.
 
 > **Status: early.** AgentBar for Windows first ran on Windows 11 ARM64 on 2026-12-08: it
 > builds, starts, wires Claude Code, and a Claude Code permission request shows up in the
@@ -67,12 +67,32 @@ installer, no service, no account, no telemetry.
 
 ## Install
 
-### Download
+There is no published release yet. Until there is, build it from source; it takes a
+minute. Once there is, there are three ways in, all per user and without admin rights.
+Each of them updates itself (see [Updates](#updates)).
 
-There is no published release yet. When there is, it will be on the
-[Releases page](https://github.com/michalstrnadel/AgentBar-Windows/releases) as
-`AgentBar-win-x64.zip` (and `AgentBar-win-arm64.zip`): unzip it anywhere and run
-`AgentBar.exe`. Until then, build it from source; it takes a minute.
+### winget
+
+```powershell
+winget install MichalStrnadel.AgentBar
+```
+
+This works once the package is accepted into the winget repository. It runs the same
+installer as below, silently.
+
+### Installer (recommended)
+
+Download `AgentBar-Setup-x64.exe` (or `AgentBar-Setup-arm64.exe` on an ARM64 PC) from the
+[Releases page](https://github.com/michalstrnadel/AgentBar-Windows/releases) and run it.
+It installs into `%LOCALAPPDATA%\Programs\AgentBar`, adds AgentBar to the Start menu,
+and can add a desktop shortcut and start AgentBar when you sign in (the same switch as
+**Start AgentBar when you sign in** in Settings). It is removed from Settings ▸ Apps like any other app.
+
+### Portable zip
+
+Download `AgentBar-win-x64.zip` (or `AgentBar-win-arm64.zip`) from the
+[Releases page](https://github.com/michalstrnadel/AgentBar-Windows/releases), unzip it
+anywhere you can write to, and run `AgentBar.exe`. Keep `hooks\` and `mods\` beside it.
 
 ### Build from source
 
@@ -87,6 +107,10 @@ cd AgentBar-Windows
 ./build.ps1 -Runtime win-arm64    # ARM64 -> publish\AgentBar-win-arm64.zip
 .\publish\AgentBar.exe
 ```
+
+With [Inno Setup](https://jrsoftware.org/isinfo.php) 6.3 or later installed
+(`winget install JRSoftware.InnoSetup`), `build.ps1` also makes the installer,
+`publish\AgentBar-Setup-x64.exe` (or `-arm64`), from `installer\AgentBar.iss`.
 
 The published exe is self-contained and needs no .NET runtime installed.
 `publish\AgentBar.exe` and the `hooks\` and `mods\` folders beside it are the whole app;
@@ -341,17 +365,30 @@ Not yet. An agent in WSL writes its state to the Linux home folder, which the Wi
 does not watch. Help with this is welcome.
 
 **Why does Windows show a SmartScreen warning?**
-The exe is not signed yet. Choose **More info ▸ Run anyway**, or build it yourself.
+Neither the installer nor the exe is signed yet, so SmartScreen does not know them.
+Choose **More info ▸ Run anyway**, or build it yourself. A release lists the SHA-256 of
+each file, so you can check a download with `Get-FileHash` before you run it.
 
 **Does AgentBar send my code anywhere?**
 No. See [Privacy and security](#privacy-and-security).
 
 ## Uninstall
 
-1. Turn each agent off in Settings ▸ Agents. This removes AgentBar's entries from their
-   configs.
-2. Quit AgentBar from the tray.
-3. Remove what remains:
+First, whichever way you installed it: turn each agent off in Settings ▸ Agents. That
+removes AgentBar's entries from the agents' own configs; neither the uninstaller nor
+deleting the folder edits them.
+
+**Installed with the installer or winget:** remove AgentBar in Settings ▸ Apps ▸
+Installed apps (or `winget uninstall MichalStrnadel.AgentBar`). It quits AgentBar,
+removes the program, its shortcuts, Start at login, the `agentbar://` link handler and
+the notification registration, and then asks whether to delete your data in
+`%USERPROFILE%\.agentbar` too (settings, rules, the decision ledger, history); the answer
+it starts on is No.
+
+**Portable zip:**
+
+1. Quit AgentBar from the tray.
+2. Remove what remains:
 
    ```powershell
    reg delete "HKCU\Software\Microsoft\Windows\CurrentVersion\Run" /v AgentBar /f   # if Start at login was on
@@ -360,7 +397,7 @@ No. See [Privacy and security](#privacy-and-security).
    Remove-Item -Recurse -Force "$env:USERPROFILE\.agentbar"
    ```
 
-4. Delete the folder that holds `AgentBar.exe`.
+3. Delete the folder that holds `AgentBar.exe`.
 
 ## Contributing
 

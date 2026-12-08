@@ -1,0 +1,23 @@
+# yaml-language-server: $schema=https://aka.ms/winget-manifest.installer.1.6.0.schema.json
+
+PackageIdentifier: MichalStrnadel.AgentBar
+PackageVersion: 0.1.0
+InstallerType: inno
+Scope: user
+InstallModes:
+  - interactive
+  - silent
+  - silentWithProgress
+UpgradeBehavior: install
+MinimumOSVersion: 10.0.18362.0
+ProductCode: '{6F0B7C1E-3A52-4D8E-9C41-2B7E5A9D0F63}_is1'
+ReleaseDate: 2026-12-08
+Installers:
+  - Architecture: x64
+    InstallerUrl: https://github.com/michalstrnadel/AgentBar-Windows/releases/download/v0.1.0/AgentBar-Setup-x64.exe
+    InstallerSha256: "<fill at release>"
+  - Architecture: arm64
+    InstallerUrl: https://github.com/michalstrnadel/AgentBar-Windows/releases/download/v0.1.0/AgentBar-Setup-arm64.exe
+    InstallerSha256: "<fill at release>"
+ManifestType: installer
+ManifestVersion: 1.6.0

@@ -12,7 +12,8 @@ The form asks for what makes a report actionable:
 - **Windows version and edition** (`winver`, for example "Windows 11 Pro 24H2" or
   "Windows 10 22H2"), and whether it is a VM.
 - **x64 or ARM64.**
-- **How you got AgentBar**: a release zip, or `build.ps1` from which commit.
+- **How you got AgentBar**: winget, the installer, a release zip, or `build.ps1` from
+  which commit.
 - **Which agents** you use, and their versions if you know them.
 - **The Diagnostics report**: Settings ▸ Diagnostics ▸ **Copy report**, pasted into the
   issue. It says which hooks are wired, whether Node.js was found, and what AgentBar
@@ -62,7 +63,8 @@ A pull request that changes the hooks or the answer path should run
 `permission-hook-test.sh` and `contract-test.sh`. One that changes `AgentBar.Core`
 should add or extend its xUnit tests.
 
-`.github/workflows/build.yml` runs the Core tests and `build.ps1` on `windows-latest`,
+`.github/workflows/build.yml` runs the Core tests and `build.ps1` (both architectures,
+zips and installers) on `windows-latest`,
 but only when started by hand or on a release tag, so a pull request is not built
 automatically. Say in the PR what you ran and on which machine.
 
