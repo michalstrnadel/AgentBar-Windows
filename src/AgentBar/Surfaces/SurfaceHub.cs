@@ -156,12 +156,35 @@ public sealed class SurfaceHub : IDisposable
         _extras?.SettingsChanged();
     }
 
-    private void OnAppStateChanged() => _tray.AppStateChanged();
+    /// Keep PC Awake or an update changed: both surfaces draw it. The island used to
+    /// hear only through the next store tick, so with no agent working a click on its
+    /// cup changed the state and left the old cup on screen.
+    private void OnAppStateChanged()
+    {
+        _tray.AppStateChanged();
+        _island.SettingsChanged();
+    }
+
+    private const string TrayPromotedKey = "trayPromoted";
+    private Presentation? _presentation;
 
     private void ApplyPresentation()
     {
         var p = Presentations.Current(SurfacePrefs.Shared);
-        if (p.ShowsStatusItem()) _tray.Show(); else _tray.Hide();
+        // The tray icon is brought out of the ^ overflow when the person asked for it:
+        // the first launch that shows it, and each pick of a mode that adds it.
+        var picked = _presentation is { } before && !before.ShowsStatusItem();
+        if (p.ShowsStatusItem())
+        {
+            _tray.Show();
+            if (picked || SurfacePrefs.Shared.GetBool(TrayPromotedKey) != true)
+            {
+                SurfacePrefs.Shared.SetBool(TrayPromotedKey, true);
+                AgentBar.Tray.TrayPromotion.Promote();
+            }
+        }
+        else _tray.Hide();
+        _presentation = p;
         if (p.ShowsIsland()) _island.Start(); else _island.Stop();
         Push();
     }
