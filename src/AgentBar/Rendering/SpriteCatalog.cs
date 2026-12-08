@@ -1,91 +1,101 @@
 using System;
 using System.Collections.Generic;
+using System.Linq;
 using System.Windows.Media;
 using System.Windows.Media.Imaging;
-using AgentBar.Agents;
 
 namespace AgentBar.Rendering;
 
-/// A decoded, ready-to-draw sprite for one agent: its animation frames and playback rate.
+/// A decoded, ready-to-draw sprite for one agent: every frame of its artwork, its
+/// working loop, its resting picture, and the loop's playback rate.
 public sealed class Sprite
 {
+    /// Every frame of the artwork, frame 0 first (frame 0 rests).
     public IReadOnlyList<ImageSource> Frames { get; init; } = Array.Empty<ImageSource>();
+    /// The working loop: `Frames`, except for a `markFrames` agent, whose frame 0 is
+    /// a resting-only mark and whose loop is frames 1…N.
+    public IReadOnlyList<ImageSource> Loop { get; init; } = Array.Empty<ImageSource>();
+    /// Shown while the agent is idle or done: frame 0 of the artwork.
+    public ImageSource? Resting { get; init; }
     public double Fps { get; init; } = 11;
     public bool IsEmpty => Frames.Count == 0;
 }
 
-/// Loads per-agent sprites from the embedded PNGs under Resources/sprites/.
-/// Frame counts/fps come from the extraction (scripts/); single-mark agents are tinted
-/// with their brand colour. Everything is decoded once and cached.
+/// Per-agent sprites from the embedded art (`ArtCatalog`, groups `mascot` and
+/// `mark`), built the way the macOS `Agent.Artwork` cases say:
+/// - `frames` (Copilot) and `clawd` (Claude's walk): every frame loops, frame 0 rests;
+/// - `markFrames` (Codex, Antigravity): frame 0 is the resting-only mark, the loop
+///   is frames 1…N;
+/// - `tintedMark` (Qwen, Devin): one monochrome mark recoloured with the brand;
+/// - `colorMark` (Gemini) and `appIconMark` (Cursor, OpenCode): one full-colour mark.
+///   (macOS knocks the app-icon marks out only for its monochrome menu-bar mode,
+///   which the Windows tray does not have, so here they stay in colour.)
+/// Everything is decoded once and cached.
 public static class SpriteCatalog
 {
-    // Frame counts + fps as extracted from the mascot artwork.
-    private static readonly (string Id, int Frames, double Fps)[] Framed =
+    private enum Kind { Frames, MarkFrames, Clawd, TintedMark, ColorMark, AppIconMark }
+
+    /// Art names and brand colours as macOS has them (Agents.swift), so marks for
+    /// agents the app-side catalog does not list yet still tint right.
+    private static readonly Dictionary<string, (Kind Kind, string Name, double Fps, uint Brand)> Artwork = new()
     {
-        ("claude", 20, 12.5),
-        ("codex", 14, 11),
-        ("copilot", 16, 11),
-        ("antigravity", 16, 11),
+        ["claude"] = (Kind.Clawd, "claude", 12.5, 0xD97757),
+        ["codex"] = (Kind.MarkFrames, "codex", 11, 0x10A37F),
+        ["copilot"] = (Kind.Frames, "copilot", 11, 0x8250DF),
+        ["antigravity"] = (Kind.MarkFrames, "antigravity", 11, 0x4285F4),
+        ["cursor"] = (Kind.AppIconMark, "cursorLogo", 1, 0),
+        ["gemini"] = (Kind.ColorMark, "geminiLogo", 1, 0x1A80FD),
+        ["qwen"] = (Kind.TintedMark, "qwenMark", 1, 0x615CED),
+        ["opencode"] = (Kind.AppIconMark, "opencodeMark", 1, 0),
+        ["devin"] = (Kind.TintedMark, "devinMark", 1, 0x2B80FF),
     };
-    private static readonly string[] Marked = { "cursor", "gemini" };
 
     private static readonly Dictionary<string, Sprite> Cache = new();
 
     public static Sprite For(string agentId)
     {
-        if (Cache.TryGetValue(agentId, out var cached)) return cached;
-        var sprite = Build(agentId);
-        Cache[agentId] = sprite;
-        return sprite;
+        lock (Cache)
+        {
+            if (Cache.TryGetValue(agentId, out var cached)) return cached;
+            var sprite = Build(agentId);
+            Cache[agentId] = sprite;
+            return sprite;
+        }
     }
 
     private static Sprite Build(string agentId)
     {
-        foreach (var (id, count, fps) in Framed)
+        if (!Artwork.TryGetValue(agentId, out var art)) return new Sprite(); // IconRenderer falls back to a dot
+        switch (art.Kind)
         {
-            if (id != agentId) continue;
-            var frames = new List<ImageSource>(count);
-            for (var i = 0; i < count; i++)
+            case Kind.Frames:
+            case Kind.Clawd:
             {
-                var img = Load($"{id}/{i:000}.png");
-                if (img is not null) frames.Add(img);
+                var frames = ArtCatalog.Frames("mascot", art.Name);
+                return new Sprite { Frames = frames, Loop = frames, Resting = frames.Count > 0 ? frames[0] : null, Fps = art.Fps };
             }
-            return new Sprite { Frames = frames, Fps = fps };
+            case Kind.MarkFrames:
+            {
+                var frames = ArtCatalog.Frames("mascot", art.Name);
+                if (frames.Count == 0) return new Sprite();
+                IReadOnlyList<ImageSource> loop = frames.Count > 1 ? frames.Skip(1).ToArray() : frames.ToArray();
+                return new Sprite { Frames = frames, Loop = loop, Resting = frames[0], Fps = art.Fps };
+            }
+            default:
+            {
+                var mark = ArtCatalog.Get("mark", art.Name);
+                if (mark is null) return new Sprite();
+                ImageSource img = art.Kind == Kind.TintedMark ? Tint(mark, art.Brand) : mark;
+                return new Sprite { Frames = new[] { img }, Loop = new[] { img }, Resting = img, Fps = 1 };
+            }
         }
-
-        foreach (var id in Marked)
-        {
-            if (id != agentId) continue;
-            var mark = Load($"{id}/mark.png");
-            if (mark is null) break;
-            var tinted = Tint(mark, AgentCatalog.ById(id).Brand);
-            return new Sprite { Frames = new[] { tinted }, Fps = 1 };
-        }
-
-        return new Sprite(); // empty -> IconRenderer falls back to a status dot
-    }
-
-    private static ImageSource? Load(string relative)
-    {
-        try
-        {
-            var uri = new Uri($"pack://application:,,,/Resources/sprites/{relative}", UriKind.Absolute);
-            var img = new BitmapImage();
-            img.BeginInit();
-            img.UriSource = uri;
-            img.CacheOption = BitmapCacheOption.OnLoad;
-            img.EndInit();
-            img.Freeze();
-            return img;
-        }
-        catch { return null; }
     }
 
     /// Recolour every pixel to the brand colour, keeping the source alpha — turns a
     /// monochrome mark into a brand-tinted glyph.
-    private static ImageSource Tint(ImageSource source, Color brand)
+    private static ImageSource Tint(BitmapSource source, uint brand)
     {
-        var bmp = new FormatConvertedBitmap((BitmapSource)source, PixelFormats.Bgra32, null, 0);
+        var bmp = new FormatConvertedBitmap(source, PixelFormats.Bgra32, null, 0);
         var w = bmp.PixelWidth;
         var h = bmp.PixelHeight;
         var stride = w * 4;
@@ -94,9 +104,9 @@ public static class SpriteCatalog
 
         for (var i = 0; i < px.Length; i += 4)
         {
-            px[i] = brand.B;
-            px[i + 1] = brand.G;
-            px[i + 2] = brand.R;
+            px[i] = (byte)(brand & 0xff);
+            px[i + 1] = (byte)((brand >> 8) & 0xff);
+            px[i + 2] = (byte)((brand >> 16) & 0xff);
             // px[i + 3] (alpha) preserved
         }
 

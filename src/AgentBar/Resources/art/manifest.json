@@ -1,0 +1,161 @@
+{
+  "groups": {
+    "mascot": {
+      "claude": {
+        "count": 20,
+        "fps": 12.5,
+        "kind": "clawd"
+      },
+      "codex": {
+        "count": 15,
+        "fps": 11,
+        "kind": "markFrames"
+      },
+      "copilot": {
+        "count": 16,
+        "fps": 11,
+        "kind": "frames"
+      },
+      "antigravity": {
+        "count": 17,
+        "fps": 11,
+        "kind": "markFrames"
+      }
+    },
+    "mark": {
+      "codexLogo": {
+        "count": 1
+      },
+      "cursorLogo": {
+        "count": 1
+      },
+      "geminiLogo": {
+        "count": 1
+      },
+      "codexMascotMark": {
+        "count": 1
+      },
+      "copilotMascotMark": {
+        "count": 1
+      },
+      "devinMark": {
+        "count": 1
+      },
+      "qwenMark": {
+        "count": 1
+      },
+      "opencodeMark": {
+        "count": 1
+      }
+    },
+    "clawd-scene": {
+      "think": {
+        "count": 6
+      },
+      "type": {
+        "count": 3
+      },
+      "read": {
+        "count": 5
+      },
+      "search": {
+        "count": 6
+      },
+      "hammer": {
+        "count": 5
+      },
+      "web": {
+        "count": 5
+      },
+      "delegate": {
+        "count": 4
+      },
+      "compact": {
+        "count": 4
+      },
+      "test": {
+        "count": 5
+      },
+      "sweat": {
+        "count": 3
+      },
+      "sad": {
+        "count": 2
+      },
+      "approve": {
+        "count": 2
+      },
+      "ask": {
+        "count": 2
+      },
+      "sleep": {
+        "count": 5
+      }
+    },
+    "break": {
+      "ship": {
+        "count": 1
+      },
+      "drone": {
+        "count": 2
+      },
+      "wasp": {
+        "count": 2
+      },
+      "boss": {
+        "count": 2
+      },
+      "burst": {
+        "count": 2
+      },
+      "token": {
+        "count": 1
+      }
+    },
+    "hunt": {
+      "fly-drone": {
+        "count": 3
+      },
+      "fly-wasp": {
+        "count": 3
+      },
+      "fly-boss": {
+        "count": 3
+      },
+      "dogHold": {
+        "count": 2
+      },
+      "dogLaugh": {
+        "count": 2
+      },
+      "dogWalk": {
+        "count": 2
+      },
+      "dogSniff": {
+        "count": 1
+      },
+      "tree": {
+        "count": 1
+      },
+      "bush": {
+        "count": 1
+      },
+      "grassEdge": {
+        "count": 1
+      },
+      "icon": {
+        "count": 1
+      },
+      "shell": {
+        "count": 1
+      },
+      "iconRed": {
+        "count": 1
+      }
+    }
+  },
+  "base64Entries": 76,
+  "textArtEntries": 88,
+  "derivedEntries": 1,
+  "files": 165
+}
