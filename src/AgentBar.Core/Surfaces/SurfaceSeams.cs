@@ -27,7 +27,7 @@ public static class BlastSeverities
 /// One "what this can reach" chip: `deletes`, `outside repo`, `network`.
 public sealed record BlastChip(string Kind, string Label, BlastSeverity Severity);
 
-/// TODO(port/decisions): `BlastRadius` — `Chips(request, cwd)` and `Severity(chips)`.
+/// `BlastRadius` — `Chips(request, cwd)`. Plugged in by `Integration.BlastRadiusSeam`.
 public interface IBlastRadius
 {
     IReadOnlyList<BlastChip> Chips(ApprovalRequest request, string cwd);
@@ -42,7 +42,7 @@ public sealed record ApprovalPast(string? Hint, bool PromoteAlways, string? Rule
     public static readonly ApprovalPast None = new(null, false, null);
 }
 
-/// TODO(port/decisions): `DecisionLedger` — the record of every answer, and what it says
+/// `DecisionLedger` (`Integration.DecisionLedgerSeam`) — the record of every answer, and what it says
 /// about a prompt. `Record` is called only once an answer reached disk.
 public interface IDecisionLedger
 {
@@ -52,7 +52,7 @@ public interface IDecisionLedger
     string? WaitingLine(DateTimeOffset now);
 }
 
-/// TODO(port/decisions): `DemoApproval` — "Try an approval". It answers nothing because
+/// `DemoApproval` (`Integration.DemoApprovalSeam`) — "Try an approval". It answers nothing because
 /// nothing waits on it; `Finish` only learns how it was answered.
 public interface IDemoApproval
 {
@@ -98,7 +98,8 @@ public interface IReplay
 }
 
 /// The later-wave windows and services. Every member is a click's consequence.
-/// TODO(later wave): Settings, Welcome, Notifier, Sounds, PhoneRelay, Launcher, RuleSheet.
+/// Settings, Welcome and the rule sheet are the app's `AppWindows`; the launcher is a
+/// later wave's (TODO(port/extras): `ShowLauncher`, `LauncherShortcutEnabled`).
 public interface IAppWindows
 {
     void ShowSettings(string? page = null);
@@ -191,52 +192,4 @@ public static class Seams
         public void PlayAck() { }
         public void Beep() { }
     }
-}
-
-/// Allow every pending request that asks exactly the same thing, in one click.
-///
-/// Three agents waiting on the same `npm test` are one decision the person has to make
-/// three times. This makes it one — and stays a click, not a rule: it answers only what
-/// is on screen when the click lands, never what arrives afterwards, and every request
-/// it answers is written to the ledger as its own decision, made by the person
-/// (CLAUDE.md rule 3).
-///
-/// "The same thing" is strict: the same tool, the **whole** input byte for byte, and the
-/// same directory, because a command that is routine in one checkout can be the opposite
-/// in another. Plans and questions never batch.
-public static class ApprovalBatch
-{
-    /// What two requests must share to be answered together; null when `r` never batches.
-    public static string? Key(ApprovalRequest r, string sessionCwd = "")
-    {
-        if (r.IsPlanRequest || r.Questions is not null || r.ToolName.Length == 0) return null;
-        var input = r.ToolInputPretty.Length == 0 ? r.Display : r.ToolInputPretty;
-        if (input.Length == 0) return null;
-        var cwd = r.Cwd.Length == 0 ? sessionCwd : r.Cwd;
-        if (cwd.Length == 0) return null;
-        return string.Join("\0", r.ToolName, cwd, input);
-    }
-
-    /// Every pending request that asks what `r` asks, `r` included, oldest first — or
-    /// just `[r]` when nothing else does.
-    public static IReadOnlyList<ApprovalRequest> Alike(ApprovalRequest r, IReadOnlyList<ApprovalRequest> pending,
-                                                       Func<ApprovalRequest, string>? cwd = null)
-    {
-        cwd ??= _ => "";
-        if (Key(r, cwd(r)) is not { } k) return new[] { r };
-        var same = pending.Where(q => Key(q, cwd(q)) == k).ToList();
-        var all = same.Any(q => q.Identity == r.Identity) ? same : new[] { r }.Concat(same).ToList();
-        return all.OrderBy(q => q.Ts).ToList();
-    }
-
-    /// The requests to answer when the click lands: those that were on screen and are
-    /// still waiting. A request that arrived after the button was drawn was never seen.
-    public static IReadOnlyList<ApprovalRequest> StillPending(IEnumerable<string> shown, IReadOnlyList<ApprovalRequest> pending)
-    {
-        var ids = shown.ToHashSet();
-        return pending.Where(q => ids.Contains(q.Identity)).ToList();
-    }
-
-    /// "Allow all 3".
-    public static string Title(int count) => $"Allow all {count}";
 }

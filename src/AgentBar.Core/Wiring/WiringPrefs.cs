@@ -1,6 +1,7 @@
 using System.Globalization;
 using System.Text;
 using System.Text.RegularExpressions;
+using AgentBar.Core.Home;
 
 namespace AgentBar.Core.Wiring;
 
@@ -25,7 +26,7 @@ public static class WiringPrefs
 {
     public const string FileName = "wire-disabled";
 
-    public static string Url(string? home = null) => WiringHome.Url(FileName, home);
+    public static string Url(string? home = null) => AgentBarHome.PathOf(FileName, home);
 
     private static readonly Regex IdShape = new(@"\A[a-z0-9][a-z0-9_-]*\z", RegexOptions.CultureInvariant);
 
@@ -116,7 +117,7 @@ public static class WiringPrefs
     public static readonly IReadOnlySet<string> DefaultOff = new HashSet<string> { ClaudeModWiring.Id };
     public const string EnabledFileName = "wire-enabled";
 
-    public static string EnabledUrl(string? home = null) => WiringHome.Url(EnabledFileName, home);
+    public static string EnabledUrl(string? home = null) => AgentBarHome.PathOf(EnabledFileName, home);
 
     /// `wire-enabled`, read by exactly the rules of `wire-disabled`. Unreadable is
     /// empty: failing to read an opt-in must leave the integration off.

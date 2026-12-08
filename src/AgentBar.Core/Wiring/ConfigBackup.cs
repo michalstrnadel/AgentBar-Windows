@@ -4,6 +4,7 @@ using System.Text.Encodings.Web;
 using System.Text.Json;
 using System.Text.Json.Serialization;
 using System.Text.RegularExpressions;
+using AgentBar.Core.Home;
 
 namespace AgentBar.Core.Wiring;
 
@@ -45,7 +46,7 @@ public static class ConfigBackup
     /// the archive; the record is a list for reading.
     public const int DiffLimit = 64 * 1024;
 
-    public static string DefaultLog => WiringHome.Url("config-changes.json");
+    public static string DefaultLog => AgentBarHome.PathOf("config-changes.json");
 
     /// One write AgentBar made (or, from a preview pass, would make).
     public sealed record Record

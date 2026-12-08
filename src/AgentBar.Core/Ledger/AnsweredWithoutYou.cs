@@ -148,7 +148,7 @@ public static class AnsweredWithoutYou
     public static bool ModInstalled(string? home = null)
     {
         if (!WiringPrefs.EffectiveDisabled(home).Contains(ClaudeModWiring.Id)) return true;
-        var dir = WiringHome.Url("mods.d", home);
+        var dir = AgentBarHome.PathOf("mods.d", home);
         try
         {
             return System.IO.Directory.Exists(dir)

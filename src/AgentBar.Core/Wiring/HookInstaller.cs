@@ -1,5 +1,6 @@
 using System.Text;
 using System.Text.Json.Nodes;
+using AgentBar.Core.Home;
 
 namespace AgentBar.Core.Wiring;
 
@@ -28,7 +29,7 @@ public static partial class HookInstaller
     public sealed record Context
     {
         public required string Home { get; init; }
-        public IReadOnlyDictionary<string, string> Environment { get; init; } = WiringHome.EmptyEnvironment;
+        public IReadOnlyDictionary<string, string> Environment { get; init; } = WiringEnvironment.EmptyEnvironment;
         public string? Node { get; init; }
         /// `ConfigBackup`'s record; null keeps none.
         public string? Log { get; init; }
@@ -56,11 +57,11 @@ public static partial class HookInstaller
 
         public static Context Live()
         {
-            var home = WiringHome.RealHome;
+            var home = AgentBarHome.RealHome;
             return new Context
             {
                 Home = home,
-                Environment = WiringHome.ProcessEnvironment(),
+                Environment = WiringEnvironment.ProcessEnvironment(),
                 Node = LiveNode.Value,
                 Log = ConfigBackup.DefaultLog,
                 Disabled = WiringPrefs.Load(home),
@@ -79,12 +80,12 @@ public static partial class HookInstaller
 
     /// Resolved once per launch: the probes are cheap on Windows, but a launch must
     /// write one answer into every config, not several.
-    private static readonly Lazy<string?> LiveNode = new(() => FindNode(WiringHome.ProcessEnvironment()));
+    private static readonly Lazy<string?> LiveNode = new(() => FindNode(WiringEnvironment.ProcessEnvironment()));
 
     /// The interpreter and the scripts, for anything that needs to *run* a hook
     /// rather than install one (the approval self-test).
     public static string? ResolvedNode => LiveNode.Value;
-    public static string InstalledHooks => WiringHome.Url("hooks");
+    public static string InstalledHooks => AgentBarHome.PathOf("hooks");
 
     private static readonly object WiredGate = new();
     private static readonly List<string> WiredList = new();
@@ -230,14 +231,14 @@ public static partial class HookInstaller
             return new[] { $"the hook scripts could not be copied to {InstalledHooks}" };
         // The mod is copied whether or not anybody switched it on — it is inert until
         // Claude Code is told where it is — and a failure here costs only the mod.
-        Step("copy mods", () => CopyMods(bundledMods, WiringHome.Url("mods")));
+        Step("copy mods", () => CopyMods(bundledMods, AgentBarHome.PathOf("mods")));
         // A sandbox wires nothing. Its scripts are copied (the self-test runs them),
         // but every agent config it would write is the person's real one, and
         // pointing those at a throwaway folder is the leak `AGENTBAR_HOME` exists to
         // stop.
-        if (WiringHome.IsSandbox)
+        if (AgentBarHome.IsSandbox)
         {
-            WiringLog.Write($"{WiringHome.Variable} is set — not wiring any agent");
+            WiringLog.Write($"{AgentBarHome.Variable} is set — not wiring any agent");
             return Array.Empty<string>();
         }
         var pass = new Pass(false, Context.Live());
@@ -269,12 +270,12 @@ public static partial class HookInstaller
     /// running keep the hooks they started with. Returns why it did not work, or null.
     public static Task<string?> SetWired(string agent, bool wired)
     {
-        if (WiringHome.IsSandbox)
+        if (AgentBarHome.IsSandbox)
             return Task.FromResult<string?>(
-                $"This copy runs with {WiringHome.Variable} set, so it does not change any agent's settings.");
+                $"This copy runs with {AgentBarHome.Variable} set, so it does not change any agent's settings.");
         return Task.Run<string?>(() =>
         {
-            try { WiringPrefs.Set(agent, disabled: !wired, WiringHome.RealHome); }
+            try { WiringPrefs.Set(agent, disabled: !wired, AgentBarHome.RealHome); }
             catch (Exception e) { return e.Message; }
             var problems = RunPass(Context.Live(), preview: false, only: agent).Problems;
             // Switched on and not wired is not success: the switch would sit there
@@ -286,7 +287,7 @@ public static partial class HookInstaller
             // does not quietly retry what the person was just told did not work.
             if (error is not null)
             {
-                try { WiringPrefs.Set(agent, disabled: true, WiringHome.RealHome); } catch { /* reported already */ }
+                try { WiringPrefs.Set(agent, disabled: true, AgentBarHome.RealHome); } catch { /* reported already */ }
             }
             Finished?.Invoke();
             return error;
@@ -380,7 +381,7 @@ public static partial class HookInstaller
             dirs.Add(Path.GetFullPath(PathText.ExpandTilde(env, home)));
         try
         {
-            var hint = WiringHome.Url("claude-config-dir", home);
+            var hint = AgentBarHome.PathOf("claude-config-dir", home);
             if (File.Exists(hint))
             {
                 var raw = File.ReadAllText(hint).Trim();
