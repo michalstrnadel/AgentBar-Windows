@@ -6,6 +6,7 @@ using AgentBar.Awake;
 using AgentBar.Core.Ledger;
 using AgentBar.Core.Rules;
 using static AgentBar.Decisions.DecisionsChrome;
+using AgentBar.Surfaces;
 
 namespace AgentBar.Decisions;
 
@@ -41,7 +42,7 @@ public sealed class RulesView : UserControl
         var add = Small("New rule…", (_, _) => NewRule(), "A rule answers a prompt the way you would have. It never widens itself.");
         var reveal = Small("Show file", (_, _) => RevealFile(), "~/.agentbar/rules.json — plain JSON, yours to edit.");
         var header = new DockPanel { LastChildFill = true, Margin = new Thickness(0, 0, 0, 12) };
-        var buttons = AwakeChrome.Horizontal(reveal, add);
+        var buttons = SettingsChrome.Horizontal(reveal, add);
         DockPanel.SetDock(buttons, Dock.Right);
         header.Children.Add(buttons);
         _summary.VerticalAlignment = VerticalAlignment.Center;
@@ -72,22 +73,22 @@ public sealed class RulesView : UserControl
                 _summary.Text = "No rules are in force";
                 _summary.Foreground = Deny;
                 _rows.Children.Add(Note(inv.Why, Deny));
-                _rows.Children.Add(Note(RuleText.InvalidNote, AwakeChrome.Secondary));
+                _rows.Children.Add(Note(RuleText.InvalidNote, SettingsChrome.Secondary));
                 break;
             case RulesStore.Load.Rules { List.Count: > 0 } r:
                 _rules = r.List;
                 _summary.Text = RuleText.SummaryLine(r.List);
-                _summary.Foreground = AwakeChrome.Secondary;
+                _summary.Foreground = SettingsChrome.Secondary;
                 var ledger = DecisionLedger.Cached();
                 foreach (var rule in r.List.Take(MaxRows)) _rows.Children.Add(Row(rule, ledger));
                 if (r.List.Count > MaxRows)
-                    _rows.Children.Add(Note($"{r.List.Count - MaxRows} more in ~/.agentbar/rules.json.", AwakeChrome.Secondary));
+                    _rows.Children.Add(Note($"{r.List.Count - MaxRows} more in ~/.agentbar/rules.json.", SettingsChrome.Secondary));
                 break;
             default:
                 _rules = Array.Empty<RulesStore.Rule>();
                 _summary.Text = "No rules yet";
-                _summary.Foreground = AwakeChrome.Secondary;
-                _rows.Children.Add(Note(RuleText.NoRulesNote, AwakeChrome.Secondary));
+                _summary.Foreground = SettingsChrome.Secondary;
+                _rows.Children.Add(Note(RuleText.NoRulesNote, SettingsChrome.Secondary));
                 break;
         }
     }
@@ -105,8 +106,8 @@ public sealed class RulesView : UserControl
         var live = rule.Mode != RulesStore.Mode.Off;
         var verb = Text(rule.IsAllow ? "Allow" : "Deny", 11.5, live ? (rule.IsAllow ? Allow : Deny) : Quiet,
                         weight: FontWeights.SemiBold);
-        var what = Text(RuleText.Readable(rule.Shape), 11.5, live ? AwakeChrome.Text : Quiet, mono: true);
-        var where = Text(RuleText.Place(rule.Cwd), 11.5, live ? AwakeChrome.Secondary : Quiet);
+        var what = Text(RuleText.Readable(rule.Shape), 11.5, live ? SettingsChrome.Text : Quiet, mono: true);
+        var where = Text(RuleText.Place(rule.Cwd), 11.5, live ? SettingsChrome.Secondary : Quiet);
         where.ToolTip = rule.Cwd.Length == 0 ? "Any directory — only a denial may say this" : rule.Cwd;
 
         // The mode sits on the rule's own line, because "watching" is a state somebody
@@ -123,13 +124,13 @@ public sealed class RulesView : UserControl
         var top = new DockPanel();
         DockPanel.SetDock(mode, Dock.Right);
         top.Children.Add(mode);
-        top.Children.Add(AwakeChrome.Horizontal(verb, what, where));
+        top.Children.Add(SettingsChrome.Horizontal(verb, what, where));
 
         // What it has done — or, while it is watching, what it would have done. Read
         // from the ledger, never from a counter inside the rules file: intent lives in
         // one place and the record in another, and this line is where the two meet.
         var trail = RuleText.Trail(rule, ledger);
-        var detail = Text(trail.Text, 10.5, trail.Empty ? Quiet : AwakeChrome.Secondary);
+        var detail = Text(trail.Text, 10.5, trail.Empty ? Quiet : SettingsChrome.Secondary);
         detail.ToolTip = trail.Tooltip;
 
         var actions = new List<FrameworkElement>();
@@ -141,7 +142,7 @@ public sealed class RulesView : UserControl
         actions.Add(Inline("Edit", (_, _) => EditRule(rule.Id)));
         actions.Add(Inline("Remove", (_, _) => RemoveRule(rule.Id)));
         var bottom = new DockPanel();
-        var acts = AwakeChrome.Horizontal(actions.ToArray());
+        var acts = SettingsChrome.Horizontal(actions.ToArray());
         DockPanel.SetDock(acts, Dock.Right);
         bottom.Children.Add(acts);
         bottom.Children.Add(detail);

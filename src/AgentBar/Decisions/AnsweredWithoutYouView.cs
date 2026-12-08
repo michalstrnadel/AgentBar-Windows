@@ -3,6 +3,7 @@ using System.Windows.Controls;
 using AgentBar.Awake;
 using AgentBar.Core.Ledger;
 using static AgentBar.Decisions.DecisionsChrome;
+using AgentBar.Surfaces;
 
 namespace AgentBar.Decisions;
 
@@ -31,7 +32,7 @@ public sealed class AnsweredWithoutYouView : UserControl
         {
             // The first line is the headline; the blind-spot note at the end is quieter.
             var last = i == lines.Count - 1 && model.Empty is null;
-            var t = Text(lines[i], last ? 10.5 : 11.5, last ? Quiet : AwakeChrome.Secondary, wraps: true);
+            var t = Text(lines[i], last ? 10.5 : 11.5, last ? Quiet : SettingsChrome.Secondary, wraps: true);
             t.Margin = new Thickness(0, 2, 0, 0);
             _stack.Children.Add(t);
         }

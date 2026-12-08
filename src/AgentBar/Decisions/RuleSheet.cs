@@ -6,6 +6,7 @@ using AgentBar.Awake;
 using AgentBar.Core.Ledger;
 using AgentBar.Core.Rules;
 using static AgentBar.Decisions.DecisionsChrome;
+using AgentBar.Surfaces;
 
 namespace AgentBar.Decisions;
 
@@ -37,7 +38,7 @@ public sealed class RuleSheet : UserControl
     private readonly TextBox _tell = new();
     private readonly TextBox _try = new() { FontFamily = Mono };
     private readonly TextBlock _tryResult = Text("", 11, wraps: true);
-    private readonly TextBlock _consequence = Text("", 11, AwakeChrome.Secondary, wraps: true);
+    private readonly TextBlock _consequence = Text("", 11, SettingsChrome.Secondary, wraps: true);
     private readonly FrameworkElement _tellRow;
     private readonly List<string> _directories;
     private bool _ready;
@@ -60,7 +61,7 @@ public sealed class RuleSheet : UserControl
             ? "AgentBar answers nothing by itself. It answers what you write down here, and every time it does, "
               + "the approval history says so."
             : $"From “{prefill.Display}”. AgentBar will answer prompts of this shape the way you say here, and "
-              + "the approval history will name this rule each time.", 11.5, AwakeChrome.Secondary, wraps: true);
+              + "the approval history will name this rule each time.", 11.5, SettingsChrome.Secondary, wraps: true);
 
         (prefill.Decision == "deny" ? _deny : _allow).IsChecked = true;
         // "Any directory" exists only for a denial; switching to Allow must not leave
@@ -106,7 +107,7 @@ public sealed class RuleSheet : UserControl
         foreach (var e in new FrameworkElement[]
                  {
                      title, blurb,
-                     Labelled("Answer", AwakeChrome.Horizontal(_allow, _deny)), Labelled("When", _shape),
+                     Labelled("Answer", SettingsChrome.Horizontal(_allow, _deny)), Labelled("When", _shape),
                      Labelled("In", _place), Labelled("Mode", _mode), _tellRow, Labelled("Note", _note),
                      new Separator(), _consequence, Labelled("Try it", _try), _tryResult, buttons,
                  })
@@ -150,7 +151,7 @@ public sealed class RuleSheet : UserControl
         var grid = new Grid();
         grid.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(70) });
         grid.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
-        var l = Text(label, 12, AwakeChrome.Secondary);
+        var l = Text(label, 12, SettingsChrome.Secondary);
         l.VerticalAlignment = VerticalAlignment.Center;
         Grid.SetColumn(control, 1);
         grid.Children.Add(l);

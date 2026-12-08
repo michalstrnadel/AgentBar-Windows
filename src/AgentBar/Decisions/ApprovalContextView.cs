@@ -6,6 +6,7 @@ using AgentBar.Awake;
 using AgentBar.Core.Blast;
 using AgentBar.Core.Requests;
 using Kind = AgentBar.Core.Blast.ApprovalContextLines.Kind;
+using AgentBar.Surfaces;
 
 namespace AgentBar.Decisions;
 
@@ -24,8 +25,8 @@ public sealed class ApprovalContextView : FrameworkElement
     private const double LineHeight = 15;
     private const double FontSize = 11;
     private static readonly Typeface Face = new(DecisionsChrome.Mono, FontStyles.Normal, FontWeights.Normal, FontStretches.Normal);
-    private static readonly Brush Added = AwakeChrome.Frozen(Color.FromRgb(0x10, 0x8A, 0x3E));
-    private static readonly Brush Removed = AwakeChrome.Frozen(Color.FromRgb(0xC4, 0x2B, 0x1C));
+    private static readonly Brush Added = SettingsChrome.Frozen(Color.FromRgb(0x10, 0x8A, 0x3E));
+    private static readonly Brush Removed = SettingsChrome.Frozen(Color.FromRgb(0xC4, 0x2B, 0x1C));
 
     private readonly IReadOnlyList<ApprovalContextLines.Line> _lines;
     /// Indent that lines the text up with the row above it.
@@ -51,7 +52,7 @@ public sealed class ApprovalContextView : FrameworkElement
     protected override void OnRender(DrawingContext dc)
     {
         var dpi = VisualTreeHelper.GetDpi(this).PixelsPerDip;
-        var charWidth = Format("0", AwakeChrome.Text, dpi).WidthIncludingTrailingWhitespace;
+        var charWidth = Format("0", SettingsChrome.Text, dpi).WidthIncludingTrailingWhitespace;
         var width = Math.Max(0, ActualWidth - _leading - 14);
         var columns = charWidth > 0 ? (int)(width / charWidth) : 80;
         var starts = ApprovalContextLines.WindowStarts(_lines, columns);
@@ -62,11 +63,11 @@ public sealed class ApprovalContextView : FrameworkElement
             var (text, emphasis) = LineDiff.Slide(line.Text, line.Emphasis, starts[i]);
             var colour = line.Kind switch
             {
-                Kind.Add => AwakeChrome.Text,
+                Kind.Add => SettingsChrome.Text,
                 // A skipped run is neither content nor a change; it is the seam between
                 // two of them, and it should read as the quietest thing here.
                 Kind.Gap => DecisionsChrome.Quiet,
-                _ => AwakeChrome.Secondary,
+                _ => SettingsChrome.Secondary,
             };
             if (line.Kind is Kind.Add or Kind.Del)
                 dc.DrawText(Format(line.Kind == Kind.Add ? "+" : "−", line.Kind == Kind.Add ? Added : Removed, dpi),
@@ -83,7 +84,7 @@ public sealed class ApprovalContextView : FrameworkElement
                 var count = Math.Clamp(e.End, start, text.Length) - start;
                 if (count > 0)
                 {
-                    body.SetForegroundBrush(AwakeChrome.Text, start, count);
+                    body.SetForegroundBrush(SettingsChrome.Text, start, count);
                     body.SetFontWeight(FontWeights.SemiBold, start, count);
                 }
             }

@@ -4,6 +4,7 @@ using AgentBar.Awake;
 using AgentBar.Core.Ledger;
 using AgentBar.Core.Rules;
 using static AgentBar.Decisions.DecisionsChrome;
+using AgentBar.Surfaces;
 
 namespace AgentBar.Decisions;
 
@@ -41,7 +42,7 @@ public sealed class RuleSuggestionsView : UserControl
         _stack.Children.Clear();
         Visibility = _suggestions.Count == 0 ? Visibility.Collapsed : Visibility.Visible;
         if (_suggestions.Count == 0) return;
-        _stack.Children.Add(Text("Suggested from your answers", 11, AwakeChrome.Secondary, weight: FontWeights.SemiBold));
+        _stack.Children.Add(Text("Suggested from your answers", 11, SettingsChrome.Secondary, weight: FontWeights.SemiBold));
         foreach (var s in _suggestions.Take(Shown)) _stack.Children.Add(Row(s));
         if (_suggestions.Count > Shown)
             _stack.Children.Add(Text($"{_suggestions.Count - Shown} more after these", 11, Quiet));
@@ -55,7 +56,7 @@ public sealed class RuleSuggestionsView : UserControl
         var write = Small("Write it…", (_, _) => Write(s), "Opens a rule set to Watching: it answers nothing until you let it.");
         var dismiss = Inline("×", (_, _) => { RuleSuggestions.Dismiss(s); Reload(); }, "Don't suggest this again");
         System.Windows.Automation.AutomationProperties.SetName(dismiss, "Don't suggest this again");
-        var buttons = AwakeChrome.Horizontal(write, dismiss);
+        var buttons = SettingsChrome.Horizontal(write, dismiss);
         var line = new DockPanel { Margin = new Thickness(0, 6, 0, 0) };
         DockPanel.SetDock(buttons, Dock.Right);
         line.Children.Add(buttons);

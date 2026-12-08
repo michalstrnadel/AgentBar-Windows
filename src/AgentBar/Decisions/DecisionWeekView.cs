@@ -4,6 +4,7 @@ using AgentBar.Awake;
 using AgentBar.Core.Ledger;
 using AgentBar.Core.Rules;
 using static AgentBar.Decisions.DecisionsChrome;
+using AgentBar.Surfaces;
 
 namespace AgentBar.Decisions;
 
@@ -42,10 +43,10 @@ public sealed class DecisionWeekView : UserControl
         _column.Children.Add(Text("Your week of decisions", 13.5));
         if (week.IsEmpty)
         {
-            _column.Children.Add(Text(DecisionWeek.EmptyText(DecisionLedger.Enabled), 11.5, AwakeChrome.Secondary, wraps: true));
+            _column.Children.Add(Text(DecisionWeek.EmptyText(DecisionLedger.Enabled), 11.5, SettingsChrome.Secondary, wraps: true));
             return;
         }
-        var summary = Text(DecisionWeek.Summary(week, now), 11.5, AwakeChrome.Secondary, wraps: true);
+        var summary = Text(DecisionWeek.Summary(week, now), 11.5, SettingsChrome.Secondary, wraps: true);
         summary.Margin = new Thickness(0, 0, 0, 8);
         _column.Children.Add(summary);
         foreach (var item in week.Items) _column.Children.Add(Row(item, now));
@@ -67,7 +68,7 @@ public sealed class DecisionWeekView : UserControl
     {
         var what = Text(RuleText.Readable(item.Shape), 11.5, mono: true);
         what.ToolTip = item.Display.Length == 0 ? null : "Latest: " + item.Display;
-        var figure = Text(DecisionWeek.Figure(item), 11, AwakeChrome.Secondary);
+        var figure = Text(DecisionWeek.Figure(item), 11, SettingsChrome.Secondary);
         if (item.Untimed > 0)
             figure.ToolTip = $"{item.Untimed} of these carry no wait time — written by an older hook — so the total is a floor.";
         var top = new DockPanel();
@@ -75,7 +76,7 @@ public sealed class DecisionWeekView : UserControl
         top.Children.Add(figure);
         top.Children.Add(what);
 
-        var detail = Text(DecisionWeek.Detail(item, now), 10.5, AwakeChrome.Secondary);
+        var detail = Text(DecisionWeek.Detail(item, now), 10.5, SettingsChrome.Secondary);
         detail.ToolTip = detail.Text;
         var bottom = new DockPanel();
         if (item.Offer is not null && DecisionWeek.Prefill(item) is { } prefill)
