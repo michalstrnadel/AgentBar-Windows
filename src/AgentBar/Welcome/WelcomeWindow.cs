@@ -55,7 +55,7 @@ public sealed class WelcomeWindow : Window
 
     private WelcomeWindow()
     {
-        Width = ContentWidth;
+        Width = ContentWidth + SystemParameters.VerticalScrollBarWidth;
         SizeToContent = SizeToContent.Height;
         ResizeMode = ResizeMode.NoResize;
         WindowStartupLocation = WindowStartupLocation.CenterScreen;
@@ -105,8 +105,31 @@ public sealed class WelcomeWindow : Window
         DockPanel.SetDock(close, Dock.Right);
         buttons.Children.Add(close);
         stack.Children.Add(Section(_showOnLaunch));
-        stack.Children.Add(buttons);
-        Content = stack;
+
+        // The sections scroll; Quit and Close stay pinned under them. Picking the island
+        // adds two sections, and on a 768-pixel screen the window used to grow past the
+        // taskbar with its buttons out of reach.
+        var footer = new Border
+        {
+            Padding = new Thickness(20, 12, 20, 16),
+            BorderThickness = new Thickness(0, 1, 0, 0),
+            BorderBrush = System.Windows.SystemColors.ControlLightBrush,
+            Child = buttons,
+        };
+        buttons.Margin = new Thickness(0);
+        stack.Margin = new Thickness(20, 20, 20, 4);
+        var root = new DockPanel();
+        DockPanel.SetDock(footer, Dock.Bottom);
+        root.Children.Add(footer);
+        root.Children.Add(new ScrollViewer
+        {
+            Content = stack,
+            VerticalScrollBarVisibility = ScrollBarVisibility.Auto,
+            HorizontalScrollBarVisibility = ScrollBarVisibility.Disabled,
+        });
+        Content = root;
+        FitToWorkArea();
+        SizeChanged += (_, _) => FitToWorkArea();
 
         // The install pass reports late; the line and the changes button fill in then.
         HookInstaller.Finished += () => Dispatcher.BeginInvoke(RefreshWired);
@@ -118,6 +141,17 @@ public sealed class WelcomeWindow : Window
             e.Cancel = true;
             Hide();
         };
+    }
+
+    /// Never taller than the work area, and never hanging below it: the window grows
+    /// downward when a section appears, so its top moves up as far as that needs.
+    private void FitToWorkArea()
+    {
+        var work = SystemParameters.WorkArea;
+        MaxHeight = Math.Max(240, work.Height - 24);
+        if (!IsLoaded || double.IsNaN(Top)) return;
+        var overflow = Top + ActualHeight - (work.Bottom - 12);
+        if (overflow > 0) Top = Math.Max(work.Top + 12, Top - overflow);
     }
 
     /// `firstRun` is the launch that greets a new install; otherwise this is the

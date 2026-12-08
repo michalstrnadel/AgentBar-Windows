@@ -173,7 +173,7 @@ public class ClaudeModWiringTests
 
         HookInstaller.RunPass(Ctx(home, on: true), preview: false, only: ClaudeModWiring.Id);
         var wired = JsonText.ParseObject(File.ReadAllBytes(path))!;
-        Assert.Equal("/opt/mine:" + PathText.Forward(home.At(".agentbar/mods/claude")), Dirs(wired));
+        Assert.Equal("/opt/mine" + Path.PathSeparator + PathText.Forward(home.At(".agentbar/mods/claude")), Dirs(wired));
 
         // Idempotent through the pass as well: no second backup.
         var before = Directory.GetFileSystemEntries(home.At(".claude")).OrderBy(s => s).ToList();

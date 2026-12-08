@@ -147,26 +147,48 @@ public sealed class IslandRowView : Border
 }
 
 /// The collapsed island (macOS `IslandPillView`): the mascot, a short line — the rotating
-/// verb, or what is waiting — and how many sessions there are. One fixed width, always.
-public sealed class IslandPillView : DockPanel
+/// verb, or what is waiting — and how many sessions there are. One fixed width, always;
+/// the three are centred as a group inside it, so an idle mark sits in the middle rather
+/// than hugging a corner of all that black.
+public sealed class IslandPillView : Grid
 {
-    private readonly IslandMascotView _mark = new() { Width = 20, Height = 20, Margin = new Thickness(10, 0, 6, 0) };
+    private readonly IslandMascotView _mark = new() { Width = 20, Height = 20, Margin = new Thickness(0, 0, 8, 0) };
     /// The picture as the renderer handed it, before `IslandMascot` decorated it.
     private ImageSource? _raw;
 
     /// The mark, for the sparkle, the confetti and the carry-in.
     public IslandMascotView Mark => _mark;
-    private readonly TextBlock _text = new() { FontSize = 12, FontWeight = FontWeights.Medium, VerticalAlignment = VerticalAlignment.Center, TextTrimming = TextTrimming.CharacterEllipsis };
-    private readonly TextBlock _count = new() { FontSize = 10.5, Foreground = IslandInk.Quiet, VerticalAlignment = VerticalAlignment.Center, Margin = new Thickness(6, 0, 12, 0) };
+    private static readonly FontFamily Mono = new("Cascadia Mono, Consolas");
+    private readonly TextBlock _text = new() { FontSize = 11.5, FontWeight = FontWeights.Medium, VerticalAlignment = VerticalAlignment.Center, TextTrimming = TextTrimming.CharacterEllipsis };
+    private readonly TextBlock _countText = new() { FontFamily = Mono, FontSize = 10, FontWeight = FontWeights.SemiBold, Foreground = new SolidColorBrush(Color.FromArgb(166, 255, 255, 255)), HorizontalAlignment = HorizontalAlignment.Center, VerticalAlignment = VerticalAlignment.Center };
+    /// "3" in a rounded slug — how many sessions the pill is standing in for.
+    private readonly Border _badge;
 
     public IslandPillView()
     {
-        LastChildFill = true;
-        SetDock(_mark, Dock.Left);
-        SetDock(_count, Dock.Right);
-        Children.Add(_mark);
-        Children.Add(_count);
-        Children.Add(_text);
+        _badge = new Border
+        {
+            Background = new SolidColorBrush(Color.FromArgb(31, 255, 255, 255)),
+            CornerRadius = new CornerRadius(4),
+            MinWidth = 18,
+            Height = 16,
+            Padding = new Thickness(5, 0, 5, 0),
+            Margin = new Thickness(8, 0, 0, 0),
+            VerticalAlignment = VerticalAlignment.Center,
+            Child = _countText,
+        };
+        var row = new StackPanel
+        {
+            Orientation = Orientation.Horizontal,
+            HorizontalAlignment = HorizontalAlignment.Center,
+            VerticalAlignment = VerticalAlignment.Center,
+            Margin = new Thickness(4, 0, 4, 0),
+        };
+        row.Children.Add(_mark);
+        row.Children.Add(_text);
+        row.Children.Add(_badge);
+        Children.Add(row);
+        _text.MaxWidth = IslandGeometry.PillWidth - 20 - 8 - 26 - 16;
         Height = IslandHost.PillHeight;
     }
 
@@ -175,10 +197,17 @@ public sealed class IslandPillView : DockPanel
         _raw = mark;
         _mark.Source = IslandMascot.Shared.Decorate(mark);
         _mark.Visibility = mark is null ? Visibility.Collapsed : Visibility.Visible;
+        _mark.Margin = text.Length == 0 ? new Thickness(0) : new Thickness(0, 0, 8, 0);
         _text.Text = text;
-        _text.Foreground = tint is { } t ? Ink.Brush(t) : IslandInk.Primary;
-        _text.Margin = mark is null ? new Thickness(14, 0, 0, 0) : new Thickness(0);
-        _count.Text = count > 1 ? count.ToString() : "";
+        _text.Visibility = text.Length == 0 ? Visibility.Collapsed : Visibility.Visible;
+        // The working voice is mono; a confirmation flash ("✓ Allowed") speaks in its own
+        // colour and drops it for a moment.
+        _text.Foreground = tint is { } t ? Ink.Brush(t) : new SolidColorBrush(Color.FromArgb(230, 255, 255, 255));
+        _text.FontFamily = tint is null ? Mono : SystemFonts.MessageFontFamily;
+        _text.FontSize = tint is null ? 11.5 : 12.5;
+        _text.FontWeight = tint is null ? FontWeights.Medium : FontWeights.SemiBold;
+        _countText.Text = count.ToString();
+        _badge.Visibility = count > 1 ? Visibility.Visible : Visibility.Collapsed;
         AutomationProperties.SetName(this, text.Length == 0 ? "AgentBar" : text);
     }
 

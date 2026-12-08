@@ -47,7 +47,8 @@ internal sealed class TempHome : IDisposable
         Disabled = (off ?? Array.Empty<string>()).ToHashSet(),
         Enabled = (enabled ?? Array.Empty<string>()).ToHashSet(),
         ClaudeVersion = claudeVersion,
-        PluginDirSeparator = ':',
+        // The platform's, as in the app: on Windows a drive letter would split on ':'.
+        PluginDirSeparator = System.IO.Path.PathSeparator,
     };
 
     /// The installer's own serializer, so "the file as it was" means the same bytes.

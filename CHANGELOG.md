@@ -6,13 +6,28 @@ sections of this file from beside the exe; `Unreleased` is never shown as shippe
 
 ## [Unreleased]
 
+### Fixed
+
+- **The island opens when you point at it.** Only a 4-pixel strip along the top edge
+  opened it, so pointing at the pill did nothing, and inside a VM window the edge could
+  not be reached at all. The whole pill opens it now, after the same short dwell.
+- **The pill looks like the Mac's:** the mascot, the line and the session count are
+  centred as one group, the line is set in mono, and the count sits in a rounded badge.
+- **The welcome window fits a small screen.** Picking the island added two sections and
+  pushed Quit and Close below the taskbar on a 768-pixel display. The sections scroll
+  now, the buttons stay pinned at the bottom, and the window never hangs off the screen.
+- **The tests pass on Windows.** They made their scratch folders in the system temp
+  folder, which on Windows is under `AppData`, a place the rules never approve, and
+  they joined plugin folders with `:`, which splits a drive letter.
+
 ### Added
 
 - **A port of AgentBar for macOS 1.68.1** to C#/.NET 8: the tray and the island (a pill
   at the top of the screen), approvals with rules you write, the sealed decision ledger
   and blast-radius chips, and the hook wiring for every agent. Of the Mac app's 201
   units, 189 are ported in full, 7 in part and 5 not at all; `PARITY.md` says which,
-  and what Windows can't do. Not yet run on Windows.
+  and what Windows can't do. First run on Windows 11 ARM64 on 2026-12-08: it builds,
+  publishes and starts there, wires Claude Code, and a permission request turns the island amber.
 - **Your Day, Wrapped and Replay.** The day, week, month or year with your agents on one
   card, a replay of a session's last turn, the usage meters with a pace forecast, and
   Continue in… to carry a session that is running out of quota to another agent.

@@ -118,7 +118,7 @@ public class PluginInventoryTests
         foreach (var (k, v) in enabled) on[k] = v;
         var settings = new JsonObject { ["enabledPlugins"] = on };
         if (inline is not null)
-            settings["env"] = new JsonObject { [ClaudeModWiring.EnvKey] = string.Join(':', inline) };
+            settings["env"] = new JsonObject { [ClaudeModWiring.EnvKey] = string.Join(System.IO.Path.PathSeparator, inline) };
         File.WriteAllText(Path.Combine(dir, "settings.json"), settings.ToJsonString());
         return dir;
     }
@@ -148,7 +148,7 @@ public class PluginInventoryTests
             try { return ValidateOutput(Path.GetFileName(path.TrimEnd('/', '\\'))); }
             catch (IOException) { return null; }
         };
-        var plugins = PluginInventory.Inventory(new[] { dir }, validator, ':');
+        var plugins = PluginInventory.Inventory(new[] { dir }, validator, System.IO.Path.PathSeparator);
         Assert.True(plugins.Select(p => p.Name).ToHashSet()
             .SetEquals(new[] { "blast-radius", "token-weather", "warp", "skills-only" }));
 
@@ -175,7 +175,7 @@ public class PluginInventoryTests
     {
         using var root = new TempHome("agentbar-plugins");
         var dir = ConfigDir(root, new() { ["blast-radius@claude-code-playground-mods"] = true });
-        var blast = PluginInventory.Inventory(new[] { dir }, _ => null, ':').First();
+        var blast = PluginInventory.Inventory(new[] { dir }, _ => null, System.IO.Path.PathSeparator).First();
         Assert.True(blast.Estimated);
         Assert.True(blast.CanAnswer);
     }
@@ -189,7 +189,7 @@ public class PluginInventoryTests
         root.Put("home/.agentbar/mods/claude/hooks/hooks.json", "{\"modules\":[\"./agentbar.mjs\"]}");
         root.Put("home/.agentbar/mods/claude/hooks/agentbar.mjs", "on(\"tool.call\", async ($, e, next) => next())");
         var dir = ConfigDir(root, new(), inline: new[] { "/opt/elsewhere", ours });
-        var plugins = PluginInventory.Inventory(new[] { dir }, null, ':');
+        var plugins = PluginInventory.Inventory(new[] { dir }, null, System.IO.Path.PathSeparator);
         var mod = plugins.Single(p => p.InstallPath == ours);
         Assert.True(mod.Ours);
         Assert.False(mod.CanAnswer);
@@ -204,7 +204,7 @@ public class PluginInventoryTests
         var on = new Dictionary<string, bool> { ["blast-radius@claude-code-playground-mods"] = true };
         var a = ConfigDir(root, on);
         var b = ConfigDir(root, on, name: ".claude-y");
-        var plugins = PluginInventory.Inventory(new[] { a, b }, null, ':');
+        var plugins = PluginInventory.Inventory(new[] { a, b }, null, System.IO.Path.PathSeparator);
         Assert.Single(plugins);
         Assert.Equal(2, plugins[0].ConfigDirs.Count);
     }

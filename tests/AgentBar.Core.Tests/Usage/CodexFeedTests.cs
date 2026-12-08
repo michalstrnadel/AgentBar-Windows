@@ -119,16 +119,18 @@ public class CodexFeedTests
     public void PatchTouchesNeedATimeAndAnApplyPatch()
     {
         const string direct = """{"timestamp":"2026-10-29T10:00:00Z","type":"response_item","payload":{"type":"custom_tool_call","name":"apply_patch","input":"*** Begin Patch\n*** Update File: src/a.txt\n*** End Patch"}}""";
-        const string cell = """{"timestamp":"2026-10-29T10:00:05.500Z","type":"response_item","payload":{"type":"custom_tool_call","name":"exec","input":"await tools.apply_patch(\"*** Begin Patch\\n*** Delete File: /abs/b.txt\\n*** End Patch\")"}}""";
+        // Absolute on this platform: `/abs` is relative to the drive on Windows.
+        var abs = OperatingSystem.IsWindows() ? "C:/abs/b.txt" : "/abs/b.txt";
+        var cell = """{"timestamp":"2026-10-29T10:00:05.500Z","type":"response_item","payload":{"type":"custom_tool_call","name":"exec","input":"await tools.apply_patch(\"*** Begin Patch\\n*** Delete File: ABS\\n*** End Patch\")"}}""".Replace("ABS", abs);
         const string noTime = """{"type":"response_item","payload":{"type":"custom_tool_call","name":"apply_patch","input":"*** Update File: c.txt\n"}}""";
         var t0 = WeightReader.ParseISOSeconds("2026-10-29T10:00:00Z")!.Value;
         Assert.Equal(new[] { new WorkSpans.Edit(t0, "src/a.txt") }, CodexFeed.PatchTouches(direct));
-        Assert.Equal(new[] { new WorkSpans.Edit(t0 + 5.5, "/abs/b.txt") }, CodexFeed.PatchTouches(cell));
+        Assert.Equal(new[] { new WorkSpans.Edit(t0 + 5.5, abs) }, CodexFeed.PatchTouches(cell));
         Assert.Empty(CodexFeed.PatchTouches(noTime));
 
         var cwd = Path.Combine(Path.GetTempPath(), "w");
         var edits = CodexFeed.Edits(new[] { direct, cell, noTime }, cwd);
-        Assert.Equal(new[] { Path.Combine(cwd, "src", "a.txt"), PathText("/abs/b.txt") }, edits.Select(e => e.Path));
+        Assert.Equal(new[] { Path.Combine(cwd, "src", "a.txt"), PathText(abs) }, edits.Select(e => e.Path));
         // A relative path with no directory to read it against is left out.
         Assert.Null(CodexFeed.Resolve(new WorkSpans.Edit(1, "x.txt"), ""));
     }

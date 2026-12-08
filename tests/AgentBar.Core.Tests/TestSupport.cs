@@ -13,20 +13,37 @@ public sealed class TempDir : IDisposable
 
     public TempDir(string prefix = "agentbar-test")
     {
-        Path = System.IO.Path.Combine(System.IO.Path.GetTempPath(), $"{prefix}-{Guid.NewGuid():N}");
+        Path = System.IO.Path.Combine(Root, $"{prefix}-{Guid.NewGuid():N}");
         Directory.CreateDirectory(Path);
+    }
+
+    /// Where the trees go. The system temp folder everywhere but Windows: there it sits
+    /// under `AppData` (or `C:\Windows\SystemTemp` for SYSTEM), both places `RuleEngine`
+    /// and `BlastRadius` rightly treat as never-approve, so a test of "inside the project"
+    /// would be judged as reaching into them. `AGENTBAR_TEST_TMP` overrides it.
+    public static string Root
+    {
+        get
+        {
+            if (Environment.GetEnvironmentVariable("AGENTBAR_TEST_TMP") is { Length: > 0 } custom) return custom;
+            if (!OperatingSystem.IsWindows()) return System.IO.Path.GetTempPath();
+            var drive = System.IO.Path.GetPathRoot(Environment.SystemDirectory) ?? "C:\\";
+            return System.IO.Path.Combine(drive, "agentbar-tests");
+        }
     }
 
     public string Sub(string relative)
     {
-        var p = System.IO.Path.Combine(Path, relative);
+        var p = System.IO.Path.Combine(Path, Native(relative));
         Directory.CreateDirectory(p);
         return p;
     }
 
+    private static string Native(string relative) => relative.Replace('/', System.IO.Path.DirectorySeparatorChar);
+
     public string File(string relative, string text)
     {
-        var p = System.IO.Path.Combine(Path, relative);
+        var p = System.IO.Path.Combine(Path, Native(relative));
         Directory.CreateDirectory(System.IO.Path.GetDirectoryName(p)!);
         System.IO.File.WriteAllText(p, text);
         return p;

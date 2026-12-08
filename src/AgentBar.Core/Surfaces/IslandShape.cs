@@ -248,11 +248,13 @@ public static class IslandGeometry
     /// as the island opening and closing all day.
     public const double PillWidth = 200;
 
-    /// How tall the top-edge strip is that means "open the island". Thin, because the
-    /// screen edge makes it the easiest target there is (the pointer stops there), and
-    /// because the pill floats exactly where maximized windows keep their title bars and
-    /// tab strips — a pill-hover trigger would flap whenever the pointer works there.
-    public const double HoverHeight = 4;
+    /// How tall the zone is that means "open the island": the pill itself, flush with the
+    /// top edge. It was once a 4 px strip along the edge only, so that the pill — which
+    /// sits where maximized windows keep their title bars — would not flap open under
+    /// every pass. Nobody found it: people point at the pill they can see, and in a VM
+    /// window or on a monitor below another the top edge is not a wall the pointer stops
+    /// at. Drive-bys are filtered by `IslandHost` instead: a fresh arrival, then a dwell.
+    public const double HoverHeight = IslandHost.PillHeight;
     /// Wider than the pill, so a slightly off-centre push to the edge still counts.
     public const double HoverWidth = 240;
 

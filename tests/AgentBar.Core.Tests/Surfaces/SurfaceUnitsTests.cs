@@ -149,6 +149,8 @@ public class IslandShapeTests
         Assert.Equal(40, f.Y);
         var zone = IslandGeometry.HoverZone(work);
         Assert.True(zone.Contains(new IslandPoint(1920 + 1280, 40)));
+        // The pill people see and point at opens it, not only the edge above it.
+        Assert.True(zone.Contains(new IslandPoint(1920 + 1280 + 80, 40 + IslandHost.PillHeight / 2)));
         Assert.False(zone.Contains(new IslandPoint(1920 + 1280, 40 + IslandGeometry.HoverHeight)));
     }
 }
