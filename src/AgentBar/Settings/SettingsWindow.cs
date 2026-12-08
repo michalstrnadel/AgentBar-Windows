@@ -198,6 +198,15 @@ public sealed partial class SettingsWindow : Window
     /// when the page has something unread (What's New).
     private sealed class SidebarItem : Button
     {
+        private static readonly ControlTemplate Plain = MakePlain();
+
+        private static ControlTemplate MakePlain()
+        {
+            var t = new ControlTemplate(typeof(Button)) { VisualTree = new FrameworkElementFactory(typeof(ContentPresenter)) };
+            t.Seal();
+            return t;
+        }
+
         private readonly Border _back;
         private readonly Border _dot;
         public SettingsPage Page { get; }
@@ -205,7 +214,9 @@ public sealed partial class SettingsWindow : Window
         public SidebarItem(SettingsPage page)
         {
             Page = page;
-            Template = null;
+            // Not `Template = null`: a Button with no template has no ContentPresenter,
+            // so the tile and the name never drew and the sidebar was an empty column.
+            Template = Plain;
             Focusable = true;
             Cursor = Cursors.Hand;
             System.Windows.Automation.AutomationProperties.SetName(this, page.Title());

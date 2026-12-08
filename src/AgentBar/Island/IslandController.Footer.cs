@@ -216,17 +216,29 @@ public sealed partial class IslandController
 
     /// A menu from the open panel keeps the panel open while it is up: the pointer leaves
     /// the panel to reach the menu, and the grace timer would fold the menu's anchor away.
+    /// The menus up now. The hold is read from them on every poll rather than saved and
+    /// put back on Closed: a second menu opened before the first one's Closed arrived
+    /// used to restore "held" as true, and the island then stayed open for good, over
+    /// whatever window was under it.
+    private readonly List<ContextMenu> _openMenus = new();
+
     private void Open(ContextMenu menu, FrameworkElement anchor)
     {
-        var held = _host.HeldOpen;
+        _openMenus.Add(menu);
         _host.HeldOpen = true;
         menu.PlacementTarget = anchor;
         menu.Placement = PlacementMode.Bottom;
-        menu.Closed += (_, _) =>
-        {
-            _host.HeldOpen = held;
-            _host.Refresh(true);
-        };
+        menu.Closed += (_, _) => ReleaseMenus();
         menu.IsOpen = true;
+    }
+
+    /// From the poll and from each menu's Closed: the panel is held while a menu is up.
+    private void ReleaseMenus()
+    {
+        if (_openMenus.Count == 0) return;
+        _openMenus.RemoveAll(m => !m.IsOpen);
+        if (_openMenus.Count > 0) return;
+        _host.HeldOpen = false;
+        _host.Refresh(true);
     }
 }

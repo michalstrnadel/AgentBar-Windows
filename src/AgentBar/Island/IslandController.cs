@@ -158,6 +158,7 @@ public sealed partial class IslandController : IDisposable
                 || (_host.Current == IslandHost.Mode.Expanded && !_host.Hidden && _frame.Contains(p));
             _host.Pointer(inside, Now);
         }
+        ReleaseMenus();
         _host.Tick(Now);
         TickAwayRecap();
         LookAround();

@@ -59,15 +59,19 @@ public sealed class KeepAwakeButton : UserControl
         var tint = paused ? SettingsChrome.Paused : on ? SettingsChrome.Accent : Color.FromArgb(0x8C, 0xFF, 0xFF, 0xFF);
         var brush = SettingsChrome.Frozen(tint);
         var row = new StackPanel { Orientation = Orientation.Horizontal, Height = 18 };
-        row.Children.Add(Cup(on, brush));
         if (end is not null)
         {
-            // Tabular digits, so the footer does not shuffle every second.
+            // Tabular digits, so the footer does not shuffle every second. The countdown
+            // sits left of the cup: the footer is right-aligned, so text on the right
+            // pushed the cup away from the pointer and a second click, at the same spot,
+            // landed beside it once the countdown went.
             System.Windows.Documents.Typography.SetNumeralAlignment(countdown, FontNumeralAlignment.Tabular);
             countdown.Foreground = brush;
+            countdown.Margin = new Thickness(0, 0, 3, 0);
             row.Children.Add(countdown);
             Tick();
         }
+        row.Children.Add(Cup(on, brush));
         Content = row;
         Background = Brushes.Transparent; // hit-testable across the whole control
         Focusable = true;
