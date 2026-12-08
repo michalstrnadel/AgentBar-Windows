@@ -80,6 +80,7 @@ public sealed partial class IslandController : IDisposable
             if (_host.Current == IslandHost.Mode.Collapsed && !_host.Hidden) ConfigurePill();
         });
         _poll.Start();
+        StartMascot();
         _elapsed.Start();
         _host.Refresh(false);
     }
@@ -91,6 +92,7 @@ public sealed partial class IslandController : IDisposable
         _poll.Stop();
         _elapsed.Stop();
         _mascot.Sink("island", null);
+        StopMascot();
         _host.EndQueue();
         _host.EndComposing(relayout: false);
         if (_host.HasBreak) _host.EndBreak();
@@ -110,6 +112,7 @@ public sealed partial class IslandController : IDisposable
         }
         var arrived = _host.Apply(sessions, requests, Now, seated);
         foreach (var file in arrived) ForgetCard(file);
+        MascotCue(sessions, arrived.Count > 0);
         // Answered elsewhere: its cached card and choices have nothing left to go with.
         var live = requests.Select(r => r.FileName).ToHashSet();
         foreach (var file in _approvalCards.Keys.Where(k => !live.Contains(k)).ToList()) ForgetCard(file);
@@ -150,6 +153,8 @@ public sealed partial class IslandController : IDisposable
             _host.Pointer(inside, Now);
         }
         _host.Tick(Now);
+        TickAwayRecap();
+        LookAround();
         // Hide-when-away has nothing else to wake it: the idle clock crosses its line
         // without any event.
         if (_host.HideWhenAway() && _host.WantsHidden != _host.Hidden) _host.Refresh(true);
@@ -304,7 +309,7 @@ public sealed partial class IslandController : IDisposable
         uint? tint = _host.Flash is { } f ? f.Tint
             : first is not null && first.State.WaitsOnHuman() ? Palette.SystemOrange
             : null;
-        _pill.Configure(_mark, _host.PillText(_word), _host.Sessions.Count, tint);
+        _pill.Configure(_mark, _host.PillText(_word, AwayPill), _host.Sessions.Count, tint);
     }
 
     private FrameworkElement PanelBody(IslandMonitor monitor)

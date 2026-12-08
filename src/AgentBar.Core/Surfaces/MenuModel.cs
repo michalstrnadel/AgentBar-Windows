@@ -130,6 +130,8 @@ public static class MenuModel
         public bool ShortcutEnabled { get; init; }
         public string AllowKeys { get; init; } = "Ctrl+Alt+A";
         public string DenyKeys { get; init; } = "Ctrl+Alt+D";
+        /// The launcher's chord as recorded in Settings ▸ Shortcuts.
+        public string LaunchKeys { get; init; } = "Ctrl+Alt+Space";
         public AppMenuModel.Inputs App { get; init; } = new();
         public DateTimeOffset Now { get; init; } = DateTimeOffset.Now;
     }
@@ -198,7 +200,7 @@ public static class MenuModel
         menu.Add(new MenuEntry.Separator());
         // Start a task, rather than an agent: the launcher, reachable without the global
         // chord — a keystroke nobody has heard of is a feature nobody has.
-        menu.Add(new MenuEntry.NewTask(Seams.Windows.LauncherShortcutEnabled ? "Ctrl+Alt+Space" : null));
+        menu.Add(new MenuEntry.NewTask(Seams.Windows.LauncherShortcutEnabled ? i.LaunchKeys : null));
         var preferred = TerminalApp.Preferred(i.Sessions, t => i.InstalledTerminals.Contains(t), i.ChosenTerminalExe);
         menu.Add(new MenuEntry.Open(Agent.All, i.InstalledTerminals, preferred.Exe));
         // Opt-in global Allow/Deny shortcut; the row opens Settings. Tray only: it is the

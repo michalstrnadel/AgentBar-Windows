@@ -31,6 +31,7 @@ public partial class App : Application
     private static Mutex? _instanceLock;
     private SurfaceHub? _surfaces;
     private AppHeartbeat? _heartbeat;
+    private AgentBar.Core.Watching.AntigravityWatcher? _antigravity;
 
     protected override void OnStartup(StartupEventArgs e)
     {
@@ -117,6 +118,11 @@ public partial class App : Application
         _surfaces.Start();
         UsageCenter.Shared.Start();
 
+        // Antigravity's chat-only turns and `agy` CLI sessions fire no hook: its turn
+        // transcripts say when it works. Only where Antigravity is installed.
+        _antigravity = new AgentBar.Core.Watching.AntigravityWatcher();
+        _antigravity.Start();
+
         // Idempotent: refresh the bundled hook scripts and wire them into each agent's
         // config. Runs on a background thread; failures retry next launch.
         _ = AgentBar.Core.Wiring.HookInstaller.InstallIfNeeded();
@@ -156,6 +162,7 @@ public partial class App : Application
         // Only while it is still ours: a CLI `watch` may have taken the heartbeat over.
         _heartbeat?.Stop();
         UsageCenter.Shared.Stop();
+        _antigravity?.Dispose();
         _surfaces?.Dispose();
         _instanceLock?.Dispose();
         base.OnExit(e);

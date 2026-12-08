@@ -35,6 +35,7 @@ public sealed partial class IslandController
         var shown = visible.Take(IslandHost.MaxRows).ToList();
         // One model across every row says nothing per row: its chip goes.
         var showModel = IslandHost.ModelsDiffer(shown.Select(s => SubagentLine.ShortModel(s.Model)));
+        if (AwayRow() is { } away) yield return away;
         for (var i = 0; i < shown.Count; i++)
         {
             var s = shown[i];

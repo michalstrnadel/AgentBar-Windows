@@ -4,7 +4,7 @@ using System.Text;
 namespace AgentBar.Core.Agents;
 
 /// How an agent's mark is drawn. Core holds the kind and a resource key only; the app
-/// owns the pixels (`src/AgentBar/Resources/sprites/<ResourceKey>/…`).
+/// owns the pixels (`src/AgentBar/Resources/art/`, loaded by key through `ArtCatalog`).
 public enum ArtworkKind
 {
     /// Multi-frame full-color sprite sheet played at `Fps`.

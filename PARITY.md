@@ -7,7 +7,7 @@ files that port it.
 How to read it:
 
 - Paths starting `Core/` are under `src/AgentBar.Core/`: net8.0, no WPF, covered by the
-  xUnit tests in `tests/AgentBar.Core.Tests` (1806 tests, run on macOS).
+  xUnit tests in `tests/AgentBar.Core.Tests` (1902 tests, run on macOS).
 - Paths starting `App/` are under `src/AgentBar/`, the WPF app (net8.0-windows).
 - **full**: everything the macOS unit does is ported.
 - **partial**: ported, with what is missing named.
@@ -18,7 +18,7 @@ How to read it:
 logic is tested. It does not mean anyone has seen it work on a real PC. The first run is
 a Windows 11 ARM VM test, still to come.
 
-Totals: **201 units**. 179 full, 14 partial, 8 not ported.
+Totals: **201 units**. 189 full, 7 partial, 5 not ported.
 
 ## Hooks and the file protocol
 
@@ -26,6 +26,19 @@ The hook scripts are not Swift units. `scripts/hooks/` is the macOS `Scripts/hoo
 1.68.1, with the Windows changes listed in [`scripts/hooks/README.md`](scripts/hooks/README.md):
 `app-path` relaunch, `WT_SESSION`, `SIGBREAK`. The macOS bash suites in `scripts/test/`
 run against them unchanged.
+
+Beside them, also from 1.68.1:
+
+- `scripts/mods/claude`, the Claude Code mod, ships beside the exe as `mods\claude`.
+  On Windows its state root falls back to `USERPROFILE` and Jump opens its link
+  through `explorer.exe`. `scripts/test/mod-test.sh` runs its tests through
+  `claude plugin test`.
+- The hand-wired bridges (`aider`, `goose`, `cline`, `amp`) and the `agentbar` CLI run
+  no `ps` or `pgrep` on Windows. A bridge's shell walk stops at the direct parent, and
+  the aider wrapper reports the Windows pid of its Git Bash shell. The CLI doctor reads
+  liveness from the `watcher.json` heartbeat.
+- `scripts/cloud`, the poller for Cursor cloud agents, Devin and Codex cloud, is plain
+  Node. Its macOS `install.sh` (launchd) is left out.
 
 | macOS unit | Windows | Status |
 |---|---|---|
@@ -37,8 +50,8 @@ run against them unchanged.
 | JournalLock | Core/Journal/JournalLock.cs | full |
 | ModReport | Core/Sessions/ModReport.cs | full |
 | ModSidecars | Core/Sessions/ModSidecars.cs | full |
-| AntigravityWatcher | none | not ported. Antigravity rows come from its hooks only, so chat-only turns and `agy` CLI sessions, which fire no hook, are not seen |
-| CoworkWatcher | none | not ported. It reads the Claude desktop app's macOS session folders; Cowork sessions do not appear on Windows |
+| AntigravityWatcher | Core/Watching/AntigravityWatcher.cs, App.xaml.cs | partial. Reads the turn transcripts under `%USERPROFILE%\.gemini\antigravity{,-cli}\brain` every 2 s, as on macOS. A CLI row carries no pid or terminal: macOS finds the serving `agy` with `lsof`, and Windows cannot ask which process holds a file without elevation, so a CLI row falls back to the preferred terminal and the 24 h prune |
+| CoworkWatcher | none | not ported. It reads `audit.jsonl` from the older host-side Cowork mode, which current Claude desktop builds no longer write on macOS either (VM mode leaves nothing on the host, macOS issue #13). No readable Cowork log is known on Windows; unverified without a Windows machine |
 
 ## Sessions
 
@@ -69,7 +82,7 @@ run against them unchanged.
 | KeystrokeApprover | App/Surfaces/WindowsSurfacePlatform.cs, App/Input/Keyboard.cs, App/Input/TerminalWindow.cs | full. `SendInput` into the session's window, gated on that window being in front |
 | TerminalFocus | Core/Surfaces/Terminals.cs (`TerminalFocusRules`), App/Surfaces/WindowsSurfacePlatform.cs | partial. Brings the terminal's window forward, never a tab: no Windows host can select a tab and confirm it did |
 | TmuxFocus | none | no equivalent. tmux does not run natively on Windows |
-| SessionWindow | none | not ported. It only serves Clawd's gaze toward a waiting session (`MascotEyes`), which is not ported either |
+| SessionWindow | Core/Surfaces/SessionWindow.cs, App/Surfaces/SessionWindow.cs | full. `EnumWindows` in z-order from the session's host process (`ProcessAncestry`), off the UI thread, asked at most every 2 s per session |
 | LookingAt | Core/Extras/LookingAt.cs, App/Extras/ExtrasNative.cs | full |
 
 ## Island
@@ -84,12 +97,12 @@ run against them unchanged.
 | IslandController+Menu | App/Island/IslandController.Footer.cs | full |
 | IslandController+Queue | App/Island/IslandController.cs, Core/Surfaces/IslandHost.cs | full |
 | IslandController+Rows | App/Island/IslandController.Rows.cs | full |
-| IslandController+Visibility | App/Island/IslandController.cs, Core/Surfaces/IslandHost.cs | partial. Hover, dwell, peek and hide rules are there; the "away · 1 waiting · 3 done" line is not ticked (see `AwayRecap`) |
+| IslandController+Visibility | App/Island/IslandController.cs, App/Island/IslandController.Away.cs, Core/Surfaces/IslandHost.cs | full |
 | IslandApprovalView | App/Island/IslandApprovalView.cs | full |
 | IslandCollisionNote | App/Island/IslandQuestionViews.cs | full |
 | IslandContentView | App/Island/IslandContentView.cs | full |
 | IslandInk | App/Island/IslandInk.cs, Core/Surfaces/Palette.cs | full |
-| IslandMascot | App/Island/IslandViews.cs | partial. Only the short pulse when a turn finishes; no gaze, poke, launch wave or sparkle |
+| IslandMascot | App/Island/IslandMascot.cs, App/Island/IslandController.Mascot.cs, App/Island/IslandViews.cs | full. Reduce Motion is `SystemParameters.ClientAreaAnimation` |
 | IslandPanel | App/Island/IslandPanel.cs | full |
 | IslandPillView | App/Island/IslandViews.cs | full |
 | IslandQuestionViews | App/Island/IslandQuestionViews.cs | full |
@@ -100,7 +113,7 @@ run against them unchanged.
 | DisplayPicker | App/Island/IslandViews.cs, Core/Surfaces/IslandVisibility.cs | full |
 | TodayStripView | App/Island/IslandViews.cs | full |
 | HoldButton | App/Island/HoldButton.cs | full |
-| MascotEyes | none | not ported. Clawd's eyes do not follow the pointer or the waiting session |
+| MascotEyes | Core/Mascot/MascotEyes.cs | full |
 
 ## Tray (the macOS menu bar item)
 
@@ -120,7 +133,7 @@ run against them unchanged.
 | IconRenderer | App/Rendering/IconRenderer.cs | full |
 | MascotDriver | Core/Surfaces/MascotDriver.cs, App/Surfaces/MascotRenderer.cs | full |
 | MascotReel | Core/Mascot/MascotReel.cs, App/Rendering/IconAnimator.cs | full |
-| MascotPersonality | Core/Mascot/MascotPersonality.cs | partial. The decisions are ported and tested; the app uses only the finish pulse (`IslandMascot`) |
+| MascotPersonality | Core/Mascot/MascotPersonality.cs | full |
 | ClawdScene | Core/Mascot/ClawdScene.cs, Core/Mascot/ClawdSceneArt.cs | full |
 | Tempo | Core/Surfaces/Tempo.cs | full |
 | SessionRowView | App/Surfaces/RowViews.cs, Core/Surfaces/SessionRowContent.cs | full |
@@ -133,7 +146,7 @@ run against them unchanged.
 
 | macOS unit | Windows | Status |
 |---|---|---|
-| SettingsWindow | App/Settings/SettingsWindow.cs, SettingsWindow.Pages.cs, SettingsWindow.Agents.cs, Core/Settings/SettingsPages.cs, Core/Settings/SettingsToggles.cs | partial. Shortcuts show fixed chords with an on/off switch, no recorder. The Usage page has no switch for Claude's quota, no "Use a token…" and no claude.ai sign-in |
+| SettingsWindow | App/Settings/SettingsWindow.cs, SettingsWindow.Pages.cs, SettingsWindow.Usage.cs, SettingsWindow.Agents.cs, App/Settings/ShortcutRecorder.cs, Core/Settings/SettingsPages.cs, Core/Settings/SettingsToggles.cs | partial. Settings ▸ Usage has the quota switch, Check now and "Use a token…", but no "Sign in to Claude…" (see `ClaudeWeb`) |
 | SettingsWindow+WhatsNew | App/Settings/SettingsWindow.WhatsNew.cs | full |
 | SettingsChrome | App/Surfaces/SettingsChrome.cs | full |
 | WelcomeWindow | App/Welcome/WelcomeWindow.cs, App/Welcome/PresentationPreview.cs, Core/Settings/WelcomeFlow.cs | full |
@@ -145,8 +158,8 @@ run against them unchanged.
 | ReleaseNotesView | App/Settings/ReleaseNotesView.cs | full |
 | MarkdownLite | Core/Settings/MarkdownLite.cs | full |
 | ModBandPrefs | Core/Settings/ModBandPrefs.cs | full |
-| PhonePage | App/Settings/PhonePage.cs | partial. The subscribe link is text with a copy button; no QR code |
-| HotKeyCenter | App/Input/HotKeyCenter.cs, App/Surfaces/Shortcuts.cs, Core/Surfaces/ShortcutPrefs.cs | partial. `RegisterHotKey` with five fixed chords (Ctrl+Alt+A, D, Q, Space, K); they cannot be changed |
+| PhonePage | App/Settings/PhonePage.cs, Core/Extras/Phone/QrCode.cs | full. The QR code comes from a small encoder in Core (byte mode, level M, versions 1–10) |
+| HotKeyCenter | App/Input/HotKeyCenter.cs, App/Surfaces/Shortcuts.cs, App/Settings/ShortcutRecorder.cs, Core/Surfaces/ShortcutPrefs.cs, Core/Surfaces/ShortcutCombos.cs | full. `RegisterHotKey`; Settings records any chord with Ctrl, Alt or Win, under the macOS keys (`allowHotKey`, …). A chord another app holds fails to register |
 | Haptics | none | no equivalent. Force Touch trackpad feedback; Windows has no general API for it |
 
 ## Decisions
@@ -196,7 +209,7 @@ run against them unchanged.
 | ReplayRenderer | Core/Recap/ReplayRenderer.cs, App/Recap/ReplayView.cs | full |
 | ReplayMenu | Core/Recap/ReplayMenu.cs, App/Extras/HandoffMenu.cs | full |
 | ReplayExport | App/Recap/ReplayExport.cs, Core/Recap/ReplayExportPlan.cs | full. GIF where Windows has no H.264 encoder |
-| AwayRecap | Core/Recap/AwayRecap.cs | partial. Ported and tested in Core, but nothing in the app ticks `AwayWatch`, so the pill never shows it |
+| AwayRecap | Core/Recap/AwayRecap.cs, App/Island/IslandController.Away.cs | full |
 | HistoryDigest | Core/Recap/HistoryDigest.cs | full |
 | HistoryStore | Core/Recap/HistoryStore.cs | full |
 | LiveFeed | Core/Recap/LiveFeed.cs | full |
@@ -206,9 +219,9 @@ run against them unchanged.
 | WorkDiff | Core/Recap/WorkDiff.cs | full |
 | UsageCenter | Core/Usage/UsageCenter.cs, Core/Usage/UsageCenter.Compact.cs, Core/Usage/Sqlite.cs, Core/Usage/RecapWiring.cs | full. Copilot's session store is read through the system `winsqlite3.dll` |
 | UsagePace | Core/Usage/UsagePace.cs | full |
-| ClaudeQuota | Core/Usage/ClaudeQuota.cs, App/Recap/DpapiClaudeSecretStore.cs | partial. Reads Claude Code's `.credentials.json`, but no switch in Settings turns it on, so Claude gets no quota bar |
+| ClaudeQuota | Core/Usage/ClaudeQuota.cs, App/Recap/DpapiClaudeSecretStore.cs, App/Settings/SettingsWindow.Usage.cs | full. Reads Claude Code's `.credentials.json` with no prompt; a pasted token is kept with DPAPI |
 | ClaudeLiveQuota | Core/Usage/ClaudeLiveQuota.cs | full |
-| ClaudeWeb | Core/Usage/ClaudeWeb.cs | partial. The client is ported; the claude.ai sign-in window (WebView2) is not, so it never connects |
+| ClaudeWeb | Core/Usage/ClaudeWeb.cs | partial. The client is ported; the claude.ai sign-in window is not. It would need WebView2 (a NuGet package and a runtime) for one button whose job Claude Code's readable login and "Use a token…" already do, so it never connects |
 | CodexFeed | Core/Usage/CodexFeed.cs | full |
 | CostBudget | Core/Usage/CostBudget.cs | full |
 | CostText | Core/Usage/CostText.cs | full |
@@ -274,7 +287,7 @@ run against them unchanged.
 |---|---|---|
 | HookInstaller | Core/Wiring/HookInstaller.cs, HookInstaller.Agents.cs, HookInstaller.Codex.cs, HookInstaller.Node.cs | full. Every command names `node`, since Windows has no shebang |
 | HookWiring | Core/Wiring/HookWiring.cs | full |
-| ClaudeModWiring | Core/Wiring/ClaudeModWiring.cs | partial. The wiring is ported, but no `mods` folder ships beside the exe, so the installer logs that the mod is missing and never wires it |
+| ClaudeModWiring | Core/Wiring/ClaudeModWiring.cs, scripts/mods/claude | full. The mod ships beside the exe as `mods\claude` and is copied on every launch |
 | ConfigBackup | Core/Wiring/ConfigBackup.cs | full |
 | Diagnostics | Core/Wiring/Diagnostics.cs | full. No Accessibility row; Windows has nothing to grant |
 | PluginInventory | Core/Wiring/PluginInventory.cs | full |
@@ -294,7 +307,7 @@ Each gap below was checked against the code it names.
   - Keystroke approvals go to the session's window only while that window is in front.
 - **Keystrokes stop at elevated windows.** UIPI drops `SendInput` from a normal process
   into an elevated one. An agent in an admin terminal cannot be approved by keystroke
-  (`App/Input/KeystrokeApprover.cs`, `WindowsSurfacePlatform.cs`). The presence nudge's
+  (`App/Surfaces/WindowsSurfacePlatform.cs`). The presence nudge's
   input is dropped the same way, but the idle clock still resets (`PresenceNudge.cs`).
 - **Toasts answer only while AgentBar runs.** Presses arrive through
   `ToastNotification.Activated` and no COM activator is registered. A toast pressed in
@@ -310,11 +323,21 @@ Each gap below was checked against the code it names.
 - **Lid mode may ask for UAC.** Lid mode writes the power plan's lid action, which a
   standard user can usually do. Where a policy forbids it, the watcher starts elevated
   through UAC, and only from a click (`App/Awake/LidSleep.cs`).
-- **No QR code on the Phone page.** The BCL has no QR generator and no new package may
-  come in, so the subscribe link is text with a copy button (`App/Settings/PhonePage.cs`).
-- **Shortcuts are on/off only.** Five fixed chords: Ctrl+Alt+A, Ctrl+Alt+D, Ctrl+Alt+Q,
-  Ctrl+Alt+Space and Ctrl+Alt+K. Settings shows them with a switch, no recorder. A chord
-  another app holds fails to register (`App/Input/HotKeyCenter.cs`).
+- **A chord another app holds cannot be had.** `RegisterHotKey` refuses it, and many
+  Win+key chords belong to the shell before an app sees them. The recorder takes them;
+  the shortcut then does nothing (`App/Input/HotKeyCenter.cs`).
+- **No claude.ai sign-in.** macOS opens claude.ai's login page in a WebKit window of its
+  own. On Windows that needs WebView2, a NuGet package and a runtime, for one button
+  whose job is already done: Claude Code keeps its login in a plain `.credentials.json`
+  that AgentBar reads with no prompt, and "Use a token…" covers a login kept anywhere
+  else (`Core/Usage/ClaudeWeb.cs`, `App/Settings/SettingsWindow.Usage.cs`).
+- **No `agy` host for Antigravity CLI rows.** macOS asks `lsof` which `agy` process holds
+  a conversation's files and reads its terminal from that process's environment. Windows
+  answers which process holds a file only to an elevated caller, so CLI rows carry no
+  pid or terminal (`Core/Watching/AntigravityWatcher.cs`).
+- **No Cowork.** The macOS watcher reads the older host-side Cowork mode's `audit.jsonl`,
+  which current desktop builds no longer write anywhere; no readable Cowork log is known
+  on Windows.
 - **Copilot's numbers come through `winsqlite3.dll`.** That is the SQLite Windows 10 and
   later ship, with no NuGet package (`Core/Usage/Sqlite.cs`).
 - **No H.264 on N editions.** Without the Media Feature Pack, Media Foundation has no
@@ -328,16 +351,10 @@ Each gap below was checked against the code it names.
 - **Git must be on PATH.** macOS has an `xcrun` shim; on Windows `git.exe` comes from Git
   for Windows on PATH, or the work diff stays empty (`Core/Recap/WorkDiff.cs`).
 
-Not ported, and not a platform limit, so they can still be done:
+Still open, and not a platform limit:
 
-- The Claude quota switch, "Use a token…" and the claude.ai sign-in in Settings ▸ Usage
-  (`ClaudeQuota`, `ClaudeWeb`).
-- The away recap on the pill (`AwayRecap`).
-- Clawd's gaze, poke, wave and sparkle (`MascotEyes`, `SessionWindow`, `IslandMascot`).
-- The Antigravity transcript and Cowork watchers.
-- The Claude Code mod: `scripts/mods/` from macOS is not in this repo or the build.
-- The cloud poller (`Scripts/cloud/` on macOS) for Cursor cloud agents, Devin and Codex
-  cloud.
-- The bundled `agentbar` CLI and the hand-wired bridges (`aider`, `goose`, `cline`,
-  `amp`) are copied from macOS as they are. Nothing in them handles Windows yet: the
-  bridges' shell walk calls `ps`, which falls back to the direct parent.
+- The `agentbar` CLI's journal lock uses `flock` or `perl`, which a Windows PC may not
+  have; without them the lock reports itself unavailable (`scripts/cli/agentbar`).
+- The CLI doctor's stable-node check looks only at Unix alias paths.
+- The cloud poller (`scripts/cloud/`) has no installer on Windows: its README registers
+  it with Task Scheduler by hand. macOS `install.sh` writes a launchd agent.

@@ -13,7 +13,7 @@ public static class ShortcutPrefs
     public const string ApprovalKey = "globalApprovalShortcut";
     /// Open the island's approval queue on the keyboard.
     public const string QueueKey = "approvalQueueShortcut";
-    /// The launcher (later wave).
+    /// Open the launcher (`LauncherPanel`) from anywhere.
     public const string LauncherKey = "launcherShortcut";
 
     public static bool Approval(IPrefsStore d) => d.GetBool(ApprovalKey) ?? false;

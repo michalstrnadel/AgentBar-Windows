@@ -26,7 +26,8 @@ public sealed class IslandRowView : Border
 {
     public new enum Style { Hero, Compact }
 
-    public Image Mascot { get; } = new() { Width = 22, Height = 22, Margin = new Thickness(0, 0, 8, 0), VerticalAlignment = VerticalAlignment.Top };
+    /// The row's mark: pokeable while the mascot plays (`IslandMascot.Attach`).
+    public IslandMascotView Mascot { get; } = new() { Width = 22, Height = 22, Margin = new Thickness(0, 0, 8, 0), VerticalAlignment = VerticalAlignment.Top };
 
     public IslandRowView(Session s, Style style, bool showModel, double width, Action<Session> onClick,
                          Action<Session, FrameworkElement>? onMenu = null,
@@ -96,6 +97,7 @@ public sealed class IslandRowView : Border
         dock.Children.Add(Mascot);
         dock.Children.Add(stack);
         Child = dock;
+        IslandMascot.Shared.Attach(Mascot, s.Id);
         ToolTip = MenuModel.RowToolTip(s, now);
         AutomationProperties.SetName(this, SessionRowContent.For(s).PlainTitle);
         MouseLeftButtonUp += (_, _) => onClick(s);
@@ -148,7 +150,12 @@ public sealed class IslandRowView : Border
 /// verb, or what is waiting — and how many sessions there are. One fixed width, always.
 public sealed class IslandPillView : DockPanel
 {
-    private readonly Image _mark = new() { Width = 20, Height = 20, Margin = new Thickness(10, 0, 6, 0) };
+    private readonly IslandMascotView _mark = new() { Width = 20, Height = 20, Margin = new Thickness(10, 0, 6, 0) };
+    /// The picture as the renderer handed it, before `IslandMascot` decorated it.
+    private ImageSource? _raw;
+
+    /// The mark, for the sparkle, the confetti and the carry-in.
+    public IslandMascotView Mark => _mark;
     private readonly TextBlock _text = new() { FontSize = 12, FontWeight = FontWeights.Medium, VerticalAlignment = VerticalAlignment.Center, TextTrimming = TextTrimming.CharacterEllipsis };
     private readonly TextBlock _count = new() { FontSize = 10.5, Foreground = IslandInk.Quiet, VerticalAlignment = VerticalAlignment.Center, Margin = new Thickness(6, 0, 12, 0) };
 
@@ -165,7 +172,8 @@ public sealed class IslandPillView : DockPanel
 
     public void Configure(ImageSource? mark, string text, int count, uint? tint)
     {
-        _mark.Source = mark;
+        _raw = mark;
+        _mark.Source = IslandMascot.Shared.Decorate(mark);
         _mark.Visibility = mark is null ? Visibility.Collapsed : Visibility.Visible;
         _text.Text = text;
         _text.Foreground = tint is { } t ? Ink.Brush(t) : IslandInk.Primary;
@@ -174,7 +182,22 @@ public sealed class IslandPillView : DockPanel
         AutomationProperties.SetName(this, text.Length == 0 ? "AgentBar" : text);
     }
 
-    public void Update(ImageSource? mark) => _mark.Source = mark;
+    public void Update(ImageSource? mark)
+    {
+        _raw = mark;
+        _mark.Source = IslandMascot.Shared.Decorate(mark);
+    }
+
+    /// The same picture again, decorated as the mascot looks now (a glance, a blink,
+    /// a breath, a wave frame).
+    public void Redecorate() => _mark.Source = IslandMascot.Shared.Decorate(_raw);
+
+    /// The middle of the mark on screen, in physical pixels; null while it is not shown.
+    public Point? MarkCentreOnScreen()
+    {
+        if (!_mark.IsVisible || _mark.ActualWidth <= 0 || PresentationSource.FromVisual(_mark) is null) return null;
+        return _mark.PointToScreen(new Point(_mark.ActualWidth / 2, _mark.ActualHeight / 2));
+    }
 }
 
 /// The day, along the bottom of the island (macOS `TodayStripView`) — as a sentence, as
@@ -246,32 +269,9 @@ public static class TodayStripView
     }
 }
 
-/// The island's own touches on the mascot (macOS `IslandMascot`). The macOS original
-/// adds gaze, pokes, a wave on launch and a finish sparkle, all opt-in and all off with
-/// Reduce Motion. Windows keeps the one cue that carries information — a short scale
-/// pulse when a session finishes — and leaves the rest as a platform gap for now.
-public static class IslandMascot
-{
-    /// Core's key (`MascotPersonality.Prefs.Key`), the one Settings ▸ General writes.
-    public const string PersonalityKey = Core.Mascot.MascotPersonality.Prefs.Key;
-    public static bool Plays => (SurfacePrefs.Shared.GetBool(PersonalityKey) ?? false) && SystemParameters.ClientAreaAnimation;
-
-    /// A turn just finished in the pill: one small pulse.
-    public static void Celebrate(FrameworkElement mark)
-    {
-        if (!Plays) return;
-        var scale = new ScaleTransform(1, 1, mark.ActualWidth / 2, mark.ActualHeight / 2);
-        mark.RenderTransform = scale;
-        var anim = new System.Windows.Media.Animation.DoubleAnimation(1, 1.25, TimeSpan.FromSeconds(0.14)) { AutoReverse = true };
-        scale.BeginAnimation(ScaleTransform.ScaleXProperty, anim);
-        scale.BeginAnimation(ScaleTransform.ScaleYProperty, anim);
-    }
-}
-
 /// Which display the island lives on, picked the way Windows' own Display settings
 /// shows them (macOS `DisplayPicker`): a tile per monitor, the chosen one ticked, plus
-/// "Follow the pointer". The tile geometry is Core's `DisplayPickerLayout`. Built for
-/// the Settings window (later wave) to host.
+/// "Follow the pointer". The tile geometry is Core's `DisplayPickerLayout`; Settings and the welcome window host it.
 public sealed class DisplayPicker : StackPanel
 {
     public event Action? Changed;

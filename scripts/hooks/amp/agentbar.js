@@ -33,7 +33,10 @@ const SHELLS = /^-?(sh|bash|dash|zsh|ksh|mksh|fish)$/;
 // The parent's program: on Linux the binary /proc says it runs — its `comm` is a
 // script's own file name when a shell runs a script ("my-script" for bash), which
 // would hide that it is a shell — and `ps` elsewhere. "" when neither answers.
+// Windows has neither /proc nor a `ps` that speaks Windows pids (Git Bash's answers in
+// MSYS ones): "" there, so the row takes the direct parent, as wherever both fail.
 const parentComm = () => {
+  if (process.platform === "win32") return "";
   try { return fs.readlinkSync(`/proc/${process.ppid}/exe`); } catch {}
   try {
     return execFileSync("ps", ["-o", "comm=", "-p", String(process.ppid)], { encoding: "utf8", timeout: 1000 }).trim();

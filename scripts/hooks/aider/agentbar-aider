@@ -32,7 +32,14 @@ CLI="$(resolve_cli)"
 [ -n "$CLI" ] || exec "$AIDER" "$@"
 
 SESSION="aider-$$"
-r() { "$CLI" report --agent aider --name Aider --session "$SESSION" --pid $$ "$@" >/dev/null 2>&1 || true; }
+# The pid the row lives by. Under Git Bash (MSYS/Cygwin) `$$` is a POSIX pid the
+# Windows app cannot look up; /proc/$$/winpid holds the Windows one of this same bash.
+APID=$$
+if [ -r "/proc/$$/winpid" ]; then
+  w="$(cat "/proc/$$/winpid" 2>/dev/null)"
+  case "$w" in ''|*[!0-9]*) ;; *) APID="$w" ;; esac
+fi
+r() { "$CLI" report --agent aider --name Aider --session "$SESSION" --pid "$APID" "$@" >/dev/null 2>&1 || true; }
 
 # What the arguments say: a one-shot task, and where the input history lives.
 oneshot=""; hist=""
@@ -70,7 +77,7 @@ else r --state idle --label "Waiting for your prompt"; fi
 # The notification command runs in Aider's own `sh -c`: everything it needs comes
 # through the environment, so nothing from here is ever spliced into a command line.
 export AGENTBAR_AIDER_CLI="$CLI" AGENTBAR_AIDER_SESSION="$SESSION" \
-       AGENTBAR_AIDER_PID="$$" AGENTBAR_AIDER_MARK="$MARK"
+       AGENTBAR_AIDER_PID="$APID" AGENTBAR_AIDER_MARK="$MARK"
 NOTIFY='{ [ -z "$AGENTBAR_AIDER_MARK" ] || touch "$AGENTBAR_AIDER_MARK"; "$AGENTBAR_AIDER_CLI" report --agent aider --name Aider --session "$AGENTBAR_AIDER_SESSION" --pid "$AGENTBAR_AIDER_PID" --state done --label "Waiting for you"; } >/dev/null 2>&1; true'
 
 watcher=""

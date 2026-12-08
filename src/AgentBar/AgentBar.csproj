@@ -40,9 +40,20 @@
     <Content Include="..\..\CHANGELOG.md" Link="CHANGELOG.md" CopyToOutputDirectory="PreserveNewest" ExcludeFromSingleFile="true" />
   </ItemGroup>
 
-  <!-- Ship the hook scripts next to the exe; HookInstaller copies them to ~/.agentbar/hooks. -->
+  <!-- Ship the hook scripts next to the exe; HookInstaller copies the whole folder to
+       ~/.agentbar/hooks. Every file, not only `*.js`: goose loads `plugin.json` and
+       `hooks/hooks.json`, and aider's bridge is the `agentbar-aider` wrapper. The
+       READMEs stay in the repo. -->
   <ItemGroup>
-    <Content Include="..\..\scripts\hooks\**\*.js" Link="hooks\%(RecursiveDir)%(Filename)%(Extension)" CopyToOutputDirectory="PreserveNewest" />
+    <Content Include="..\..\scripts\hooks\**\*" Exclude="..\..\scripts\hooks\**\*.md" Link="hooks\%(RecursiveDir)%(Filename)%(Extension)" CopyToOutputDirectory="PreserveNewest" ExcludeFromSingleFile="true" />
+  </ItemGroup>
+
+  <!-- The Claude Code mod (scripts/mods/claude) beside the exe as `mods\claude`;
+       HookInstaller.CopyMods puts it in ~/.agentbar/mods on every launch, and Claude
+       Code loads it only once the person switches on "Claude Code mod" in Settings ▸
+       Agents. Its tests and the generated `types` stay in the repo. -->
+  <ItemGroup>
+    <Content Include="..\..\scripts\mods\**\*" Exclude="..\..\scripts\mods\**\tests\**;..\..\scripts\mods\**\.claude-plugin\types\**;..\..\scripts\mods\**\tsconfig.json" Link="mods\%(RecursiveDir)%(Filename)%(Extension)" CopyToOutputDirectory="PreserveNewest" ExcludeFromSingleFile="true" />
   </ItemGroup>
   <ItemGroup>
     <ProjectReference Include="..\AgentBar.Core\AgentBar.Core.csproj" />

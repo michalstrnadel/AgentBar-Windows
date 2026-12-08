@@ -107,6 +107,7 @@ public sealed class StatusItemController : IDisposable
             ShortcutEnabled = ApprovalShortcutEnabled(),
             AllowKeys = KeyCombo.Allow.Display,
             DenyKeys = KeyCombo.Deny.Display,
+            LaunchKeys = KeyCombo.Launch.Display,
             App = AppMenuActions.Inputs(),
             Now = DateTimeOffset.Now,
         });

@@ -12,6 +12,15 @@ public sealed class Shortcuts : IDisposable
     private const int AllowId = 1, DenyId = 2, QueueId = 3, LauncherId = 4, KeepAwakeId = 5;
     private readonly HotKeyCenter _center = new();
 
+    /// The one the app runs, for Settings' recorders: they suspend every chord while
+    /// they listen and re-apply when they stop (macOS `HotKeyCenter.shared`).
+    public static Shortcuts? Live { get; private set; }
+
+    public Shortcuts() => Live = this;
+
+    /// Release every chord until the next `Apply`.
+    public void Suspend() => _center.Suspend();
+
     public Action? Allow { get; set; }
     public Action? Deny { get; set; }
     public Action? Queue { get; set; }

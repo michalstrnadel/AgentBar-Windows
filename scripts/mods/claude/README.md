@@ -1,0 +1,68 @@
+# AgentBar mod for Claude Code
+
+A Claude Code mod (2.1.287 or later) that lets AgentBar see what the hooks cannot:
+the calls Claude Code allowed or refused **without asking you**, and the figures it
+measures itself. Contract: [`docs/protocol.md`, "mods.d"](https://github.com/michalstrnadel/AgentBar/blob/main/docs/protocol.md).
+
+## What it does
+
+- Writes one file per session, `~/.agentbar/mods.d/<session_id>.json` (or under
+  `$AGENTBAR_HOME`), at most once a second, and a last time with `"ended": true`
+  when the session ends:
+  - `context` and `rate_limits`: Claude Code's own figures, a missing one left out,
+    never zeroed;
+  - `subagents`: how many subagents are running, and `agents`: each one's type,
+    the Agent call's own few-word description (never the prompt), its model and
+    since when;
+  - `failed_agents`: subagent turns that ended in an error or were aborted;
+  - `cost_usd`: what the session has cost so far, as Claude Code prices it;
+  - `decisions`: the newest 200 verdicts reached without a prompt (`allow` or
+    `deny`), each naming who decided: a settings `rule`, the permission `mode`, or
+    a `hook`. Read-only tools are left out, and only `command`, `file_path`, `url`
+    and `description` are kept from a call's input (a path named `notebook_path`,
+    `path` or `filePath` is kept as `file_path`).
+- Optionally (off unless `~/.agentbar/mods/config.json` says `{"band": true}`)
+  draws one line above the prompt when *another* session waits on you, with a Jump
+  button that opens `agentbar://focus?session=<id>`.
+
+## What it never does
+
+- Answer anything. Every hook returns exactly what Claude Code (and every hook
+  beneath it) returned; a failure in the mod's own bookkeeping is caught and
+  changes nothing. It never writes `answers.d/`, never approves, denies or asks.
+- Reach the network, read your environment beyond `HOME`, `USERPROFILE`,
+  `SystemRoot` and `AGENTBAR_HOME`, or run any command but
+  `/usr/bin/open agentbar://focus?…` on macOS or `%SystemRoot%\explorer.exe
+  agentbar://focus?…` on Windows, and that one only when you press Jump.
+
+## On Windows
+
+The same file as the macOS app ships, with two changes: the state root falls back to
+`USERPROFILE` when `HOME` is unset and is spelled with forward slashes
+(`C:/Users/me/.agentbar`), and Jump opens its link through `explorer.exe`, which
+hands it to the `agentbar:` handler the app registers. AgentBar copies the mod to
+`%USERPROFILE%\.agentbar\mods\claude` on every launch and wires it into Claude Code
+only when you switch on "Claude Code mod" in Settings ▸ Agents; the band is its own
+switch in Settings ▸ Claude Code.
+
+## What it can do, as Claude Code reads it
+
+`claude plugin validate --json --strict scripts/mods/claude` lists it:
+
+```
+./register.js hooks: session.start, session.measure, tool.check, tool.call, agent.spawn, turn.complete, session.end, ui.render{component=AbovePrompt}
+./register.js calls: $.clock.after (via schedule), $.clock.every (via onStart, refreshBand), $.clock.now (via onCall, onCheck, pollWaiting, writeFile), $.env.get (via onStart, resolveRoot), $.fs.exists (via onStart), $.fs.list (via pollWaiting), $.fs.read (via pollWaiting, readConfig), $.fs.write (via writeFile), $.process.run (via jump), $.session.cwd (via ensureSession, onStart), $.session.id (via ensureSession, onStart), $.session.usage (via onStart), $.ui.invalidate (via setWaiting), $.ui.resolve (via drawBand)
+./register.js env writes: nothing
+./register.js env reads: AGENTBAR_HOME, HOME, SystemRoot, USERPROFILE
+```
+
+`scripts/test/mod-test.sh` holds those lists to an allow-list, so an edit that
+gains a capability fails CI rather than slipping through review.
+
+## Trying it
+
+```bash
+claude --plugin-dir scripts/mods/claude      # this session only
+bash scripts/test/mod-test.sh                # validate, allow-list, tests
+AGENTBAR_LIVE_TESTS=1 bash scripts/test/mod-test.sh   # plus one real turn (about a cent)
+```

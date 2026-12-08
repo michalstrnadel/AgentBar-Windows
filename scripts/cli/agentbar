@@ -2522,7 +2522,8 @@ function doctor(json) {
       stale.length ? "Harmless — frontends skip them. They clear on the next pass." : null);
 
   // Same precedence the hooks themselves use (see permission.js): on macOS the app
-  // is the frontend and pgrep is the answer; everywhere else it is the heartbeat.
+  // is the frontend and pgrep is the answer; everywhere else it is the heartbeat —
+  // on Windows the app itself writes it (every 15 s), since there is no pgrep there.
   let appHere = false;
   if (process.platform === "darwin") {
     try { require("child_process").execSync("pgrep -x AgentBar", { stdio: "ignore" }); appHere = true; } catch {}
@@ -2533,8 +2534,10 @@ function doctor(json) {
   // waybar poll while the hook it describes was blocking and remote approval worked.
   const fresh = appHere || !!(w && w.ts && now() - w.ts < PRESENCE_TTL);
   add("frontend.present", "A frontend that hooks can block for", fresh ? "ok" : "warn",
-      fresh ? (appHere ? "The AgentBar app is running." : "watcher.json heartbeat is fresh.") : "Nothing is listening, so hooks fall straight through to the terminal prompt — remote Allow/Deny is off.",
-      fresh ? null : (process.platform === "darwin"
+      fresh ? (appHere ? "The AgentBar app is running."
+        : process.platform === "win32" ? "watcher.json heartbeat is fresh (the AgentBar app or `agentbar watch`)."
+        : "watcher.json heartbeat is fresh.") : "Nothing is listening, so hooks fall straight through to the terminal prompt — remote Allow/Deny is off.",
+      fresh ? null : (process.platform === "darwin" || process.platform === "win32"
         ? "Launch AgentBar, or keep `agentbar watch` running."
         : "Keep `agentbar watch` running (or poll `agentbar waybar` at <= 30s) to answer approvals from here."));
 
@@ -3868,7 +3871,12 @@ function slCompose(command, raw, cb) {
   };
   timer = setTimeout(finish, SL_COMPOSE_MS);
   try {
-    child = require("child_process").spawn("/bin/sh", ["-c", command], { stdio: ["pipe", "pipe", "ignore"] });
+    // Windows has no /bin/sh: Claude Code's own Git Bash when it names one, else
+    // the system shell (Node passes `-c`, or `/d /s /c` to cmd.exe).
+    child = process.platform === "win32"
+      ? require("child_process").spawn(command, [], {
+          shell: process.env.CLAUDE_CODE_GIT_BASH_PATH || true, windowsHide: true, stdio: ["pipe", "pipe", "ignore"] })
+      : require("child_process").spawn("/bin/sh", ["-c", command], { stdio: ["pipe", "pipe", "ignore"] });
     child.stdout.setEncoding("utf8");
     child.stdout.on("data", (d) => { out += d; });
     child.on("close", finish);
