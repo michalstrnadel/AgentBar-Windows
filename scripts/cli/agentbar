@@ -2280,13 +2280,13 @@ function doctor(json) {
   const real = (p) => { try { return fs.realpathSync(p); } catch { return null; } };
   const read = (p) => { try { return fs.readFileSync(p, "utf8"); } catch { return null; } };
 
-  const self = real(process.execPath);
-  const alias = ["/usr/bin/node", "/usr/local/bin/node", "/opt/homebrew/bin/node",
-                 path.join(H, ".local/bin/node")].find((c) => real(c) === self);
+  const alias = stableNodeAlias();
   add("node.found", "A node interpreter", "ok", alias || process.execPath);
   add("node.stable", "...at a path that survives an upgrade", alias ? "ok" : "warn",
       alias ? null : `${process.execPath} looks version-pinned, and it is what gets written into every hook config.`,
-      alias ? null : "Link a stable alias into /usr/local/bin, then re-run `agentbar install-hooks` — otherwise re-run it after every major node change.");
+      alias ? null : process.platform === "win32"
+        ? "Use the Windows Node.js installer or a stable nvm-windows link, then re-run `agentbar install-hooks` — otherwise re-run it after every major node change."
+        : "Link a stable alias into /usr/local/bin, then re-run `agentbar install-hooks` — otherwise re-run it after every major node change.");
 
   for (const [name, dir] of [["state.d", stateDir], ["requests.d", reqDir], ["answers.d", ansDir]]) {
     if (!there(dir)) {
@@ -3225,14 +3225,32 @@ function setWired(argv, wired) {
   if (backupsKept) console.log(`Each settings file changed above was kept as it was, beside itself (*${BACKUP_MARK}<time>; the last ${BACKUP_KEEP} stay).`);
 }
 
-// The node to write into a config that outlives this run (see installHooks).
-function stableNode() {
+// A stable path to this interpreter, used by doctor and written into configs.
+function stableNodeAlias(forConfig = false) {
+  const windows = process.platform === "win32";
   const real = (p) => { try { return fs.realpathSync(p); } catch { return null; } };
   const self = real(process.execPath);
-  if (!self) return process.execPath;
-  const stable = ["/usr/bin/node", "/usr/local/bin/node", "/opt/homebrew/bin/node",
-                  path.join(os.homedir(), ".local/bin/node")];
-  return stable.find((c) => c !== process.execPath && real(c) === self) || process.execPath;
+  if (!self) return null;
+  const env = process.env;
+  const stable = windows
+    ? [
+      [env.ProgramFiles, "nodejs", "node.exe"],
+      [env.NVM_SYMLINK, "node.exe"],
+      [env.LOCALAPPDATA, "Volta", "bin", "node.exe"],
+      [env.USERPROFILE, "scoop", "shims", "node.exe"],
+    ].filter(([root]) => root && path.isAbsolute(root)).map((parts) => path.join(...parts))
+    : ["/usr/bin/node", "/usr/local/bin/node", "/opt/homebrew/bin/node", path.join(os.homedir(), ".local/bin/node")];
+  return stable.find((candidate) => {
+    // Keep preferring a separate Unix alias when writing configs.
+    if (!windows && forConfig && candidate === process.execPath) return false;
+    const resolved = real(candidate);
+    return windows ? resolved?.toLowerCase() === self.toLowerCase() : resolved === self;
+  });
+}
+
+// The node to write into a config that outlives this run (see installHooks).
+function stableNode() {
+  return stableNodeAlias(true) || process.execPath;
 }
 
 function installHooks({ only = null, args = [] } = {}) {
@@ -3298,8 +3316,7 @@ function installHooks({ only = null, args = [] } = {}) {
   // runs looks exactly like an agent that isn't reporting.
   //
   // So prefer a stable path that resolves to the SAME binary — the same
-  // interpreter, reached by a name that survives the upgrade. Same candidate list
-  // the macOS installer's findNode() uses, so both installers agree. When none of
+  // interpreter, reached by a name that survives the upgrade. When none of
   // them is this node (a bare nvm/fnm setup with no stable alias), execPath stays:
   // no worse than before, and still correct today.
   const node = stableNode();

@@ -8,6 +8,11 @@ sections of this file from beside the exe; `Unreleased` is never shown as shippe
 
 ### Fixed
 
+- **The CLI recognizes stable Node.js paths on Windows.** `agentbar doctor` and
+  the generated commands use a stable path when it resolves to the running Node.js
+  interpreter. If none matches, the diagnostic gives Windows setup instructions
+  — thanks @MentalOfCrow (#3).
+
 - **The island opens when you point at it.** Only a 4-pixel strip along the top edge
   opened it, so pointing at the pill did nothing, and inside a VM window the edge could
   not be reached at all. The whole pill opens it now, after the same short dwell.
