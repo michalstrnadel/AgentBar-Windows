@@ -172,7 +172,7 @@ public sealed class IslandRowView : Border
 /// than hugging a corner of all that black.
 public sealed class IslandPillView : Grid
 {
-    private readonly IslandMascotView _mark = new() { Height = 18, MarkHeight = 17, Margin = new Thickness(0, 0, 8, 0) };
+    private readonly IslandMascotView _mark = new() { Height = 18, MaxWidth = 48, MarkHeight = 17, Margin = new Thickness(0, 0, 8, 0) };
     /// The picture as the renderer handed it, before `IslandMascot` decorated it.
     private ImageSource? _raw;
 
@@ -208,7 +208,6 @@ public sealed class IslandPillView : Grid
         row.Children.Add(_text);
         row.Children.Add(_badge);
         Children.Add(row);
-        _text.MaxWidth = IslandGeometry.PillWidth - 36 - 8 - 26 - 12; // room for the widest mark
         Height = IslandHost.PillHeight;
     }
 
@@ -228,6 +227,7 @@ public sealed class IslandPillView : Grid
         _text.FontWeight = tint is null ? FontWeights.Medium : FontWeights.SemiBold;
         _countText.Text = count.ToString();
         _badge.Visibility = count > 1 ? Visibility.Visible : Visibility.Collapsed;
+        FitText();
         AutomationProperties.SetName(this, text.Length == 0 ? "AgentBar" : text);
     }
 
@@ -235,6 +235,16 @@ public sealed class IslandPillView : Grid
     {
         _raw = mark;
         _mark.Source = IslandMascot.Shared.Decorate(mark);
+        FitText();
+    }
+
+    /// The words get what the mark and the count leave of the fixed width, so a long
+    /// line ("away · 1 waiting") ends in an ellipsis inside the pill, never past it.
+    private void FitText()
+    {
+        var mark = _mark.Visibility == Visibility.Visible ? _mark.MarkWidth + _mark.Margin.Right : 0;
+        var badge = _badge.Visibility == Visibility.Visible ? 26 : 0;
+        _text.MaxWidth = Math.Max(24, IslandGeometry.PillWidth - mark - badge - 8 - 16);
     }
 
     /// The same picture again, decorated as the mascot looks now (a glance, a blink,

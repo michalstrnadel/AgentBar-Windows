@@ -453,9 +453,13 @@ public sealed class IslandMascotView : Grid
             _image.Stretch = Stretch.Uniform;
             return;
         }
-        var w = Math.Round(_markHeight * b.PixelWidth / b.PixelHeight);
+        var h = _markHeight;
+        var w = Math.Round(h * b.PixelWidth / b.PixelHeight);
+        // A cap on the width (the pill's, where several agents' marks stand side by
+        // side) shrinks the whole picture rather than letting it push the words out.
+        if (!double.IsInfinity(MaxWidth) && w > MaxWidth) { h = Math.Round(h * MaxWidth / w); w = MaxWidth; }
         _image.Stretch = Stretch.Fill;
-        _image.Height = _markHeight;
+        _image.Height = h;
         _image.Width = w;
         _image.HorizontalAlignment = HorizontalAlignment.Center;
         _image.VerticalAlignment = VerticalAlignment.Center;
@@ -464,6 +468,9 @@ public sealed class IslandMascotView : Grid
         var spill = double.IsNaN(Width) ? 0 : Math.Min(0, (Width - w) / 2);
         _image.Margin = new Thickness(spill, 0, spill, 0);
     }
+
+    /// How wide the mark is drawn, in points (0 with no picture).
+    public double MarkWidth => double.IsNaN(_image.Width) ? (double.IsNaN(Width) ? 0 : Width) : _image.Width;
 
     private Rect Mark => new(0, 0, ActualWidth, ActualHeight);
 
