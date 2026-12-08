@@ -11,20 +11,26 @@ using AgentBar.Core.Sessions;
 using AgentBar.Core.Surfaces;
 using AgentBar.Rendering;
 using AgentBar.Surfaces;
+using AgentBar.Core.Usage;
+using AgentBar.Core.Recap;
 
 namespace AgentBar.Island;
 
 /// One session inside the island (macOS `IslandRowView`). The first row is the hero —
 /// the session the panel is about right now: boxed, with the mark, a bold name and a
 /// status line that says in colour what it wants. The rest are quiet one-liners, so
-/// several sessions still fit. Clicking either jumps to the session.
+/// several sessions still fit. Clicking either jumps to the session; a right-click (or
+/// the "runs out" chip) offers Continue in… and Replay Last Turn… (`HandoffMenu`), and a
+/// file dropped on it is handed to that session (`DropToAgent`).
 public sealed class IslandRowView : Border
 {
     public new enum Style { Hero, Compact }
 
     public Image Mascot { get; } = new() { Width = 22, Height = 22, Margin = new Thickness(0, 0, 8, 0), VerticalAlignment = VerticalAlignment.Top };
 
-    public IslandRowView(Session s, Style style, bool showModel, double width, Action<Session> onClick)
+    public IslandRowView(Session s, Style style, bool showModel, double width, Action<Session> onClick,
+                         Action<Session, FrameworkElement>? onMenu = null,
+                         Action<Session, IReadOnlyList<string>>? onDrop = null)
     {
         Width = width;
         Cursor = Cursors.Hand;
@@ -47,8 +53,11 @@ public sealed class IslandRowView : Border
             // the turn ended with; the turn's recent steps while it works.
             if (s.Prompt.Length > 0) stack.Children.Add(Line("You: ", s.Prompt));
             if (s.State is SessionState.Done or SessionState.Idle && s.Recap.Length > 0) stack.Children.Add(Line($"{s.Agent.Name}: ", s.Recap));
-            if (s.State.IsWorking() && s.Activity.Count > 0)
+            // The live feed says the same and more; the breadcrumb steps aside for it.
+            var live = Recap.LiveFeedView.For(s);
+            if (s.State.IsWorking() && s.Activity.Count > 0 && live is null)
                 stack.Children.Add(new TextBlock { Text = string.Join(" · ", s.Activity), FontSize = 10.5, Foreground = IslandInk.Quiet, TextTrimming = TextTrimming.CharacterEllipsis });
+            if (live is not null) stack.Children.Add(live);
             if (s.SubagentDetails.Count > 0 && SubagentLine.Summary(s.SubagentDetails, now) is { } sub)
                 stack.Children.Add(new TextBlock { Text = sub, FontSize = 10.5, Foreground = IslandInk.Quiet, TextTrimming = TextTrimming.CharacterEllipsis });
             var strip = SessionTimeline.Shared.Strip(s.Id, now);
@@ -67,7 +76,18 @@ public sealed class IslandRowView : Border
             Mascot.Source = SpriteCatalog.For(s.AgentId).Resting;
         }
         var chips = new WrapPanel { Margin = new Thickness(0, 3, 0, 0) };
-        foreach (var c in IslandRowText.Chips(s, compact, showModel, now)) chips.Children.Add(Chip(c));
+        foreach (var c in IslandRowText.Chips(s, compact, showModel, now))
+        {
+            var chip = Chip(c);
+            // The "runs out" chip is the way to carry the work over: a click on it opens
+            // the handoff, and is not a jump to the session.
+            if (c.Handoff && onMenu is not null)
+            {
+                chip.Cursor = Cursors.Hand;
+                chip.MouseLeftButtonUp += (_, e) => { e.Handled = true; onMenu(s, chip); };
+            }
+            chips.Children.Add(chip);
+        }
         if (s.Elapsed(now) is { } e) chips.Children.Add(new TextBlock { Text = e, FontSize = 9, FontFamily = new FontFamily("Cascadia Mono, Consolas"), Foreground = Ink.Brush(Palette.White(0.45)), VerticalAlignment = VerticalAlignment.Center });
         if (chips.Children.Count > 0) stack.Children.Add(chips);
 
@@ -79,6 +99,24 @@ public sealed class IslandRowView : Border
         ToolTip = MenuModel.RowToolTip(s, now);
         AutomationProperties.SetName(this, SessionRowContent.For(s).PlainTitle);
         MouseLeftButtonUp += (_, _) => onClick(s);
+        if (onMenu is not null)
+            MouseRightButtonUp += (_, e) => { e.Handled = true; onMenu(s, this); };
+        if (onDrop is not null)
+        {
+            // Only a drop the person made, and only onto this row (`DropToAgentHost`).
+            AllowDrop = true;
+            DragOver += (_, e) =>
+            {
+                e.Effects = Extras.DropToAgentHost.Accepts(e.Data) ? DragDropEffects.Copy : DragDropEffects.None;
+                e.Handled = true;
+            };
+            Drop += (_, e) =>
+            {
+                e.Handled = true;
+                var paths = Extras.DropToAgentHost.PathsFrom(e.Data);
+                if (paths.Count > 0) onDrop(s, paths);
+            };
+        }
     }
 
     private static TextBlock Line(string lead, string text)
@@ -139,22 +177,72 @@ public sealed class IslandPillView : DockPanel
     public void Update(ImageSource? mark) => _mark.Source = mark;
 }
 
-/// The day along the bottom of the island (macOS `TodayStripView`) — as a sentence.
-/// Off by default: the panel's whole argument is that it stays small, and the same
-/// numbers are a click away under ⋯. TODO(port/recap): the bars half reads
-/// `HistoryDigest`'s per-session spans, which land with Your Day.
+/// The day, along the bottom of the island (macOS `TodayStripView`) — as a sentence, as
+/// a shape, or both. The two halves are off by default and switch on separately: the
+/// panel's whole argument is that it stays small, and the same numbers are a click away
+/// under ⋯. The line is the menu's Today headline; the bars are one per session that
+/// finished today, oldest on the left, red for a failure.
 public static class TodayStripView
 {
     public const string TotalKey = "islandTodayTotal";
     public const string BarsKey = "islandTodayBars";
-    public static bool Enabled => (SurfacePrefs.Shared.GetBool(TotalKey) ?? false) || (SurfacePrefs.Shared.GetBool(BarsKey) ?? false);
+    public static bool ShowsTotal => SurfacePrefs.Shared.GetBool(TotalKey) ?? false;
+    public static bool ShowsBars => SurfacePrefs.Shared.GetBool(BarsKey) ?? false;
+    public static bool Enabled => ShowsTotal || ShowsBars;
+
+    /// Past this the bars are thinner than the gaps between them; the oldest fall off the
+    /// left with a count in their place.
+    public const int MaxBars = 30;
+    private const double BarHeight = 6, BarGap = 2, BarFloor = 3, OverflowWidth = 20;
 
     public static FrameworkElement? Make(double width)
     {
         if (!Enabled) return null;
-        var (headline, _) = Seams.History.Today();
-        if (headline.Length == 0) return null;
-        return new TextBlock { Text = "Today  " + headline, FontSize = 11, Foreground = IslandInk.Quiet, Width = width, TextTrimming = TextTrimming.CharacterEllipsis };
+        var (headline, entries) = Seams.History.Today();
+        if (entries.Count == 0) return null;
+        var stack = new StackPanel { Width = width };
+        if (ShowsTotal)
+            stack.Children.Add(new TextBlock { Text = headline, FontSize = 10, Foreground = IslandInk.Quiet, TextTrimming = TextTrimming.CharacterEllipsis });
+        if (ShowsBars)
+            stack.Children.Add(Bars(entries, width, ShowsTotal ? 5 : 0));
+        return stack;
+    }
+
+    /// One bar per session: longer worked, wider bar. Widths are square-rooted, not
+    /// linear — a real day is one eight-hour session and a handful of two-minute ones,
+    /// and drawn to scale the short ones vanish. A session nobody could time takes the
+    /// floor width and is drawn half-lit: it must not be given an invented share of the
+    /// day, nor dropped. The real numbers are in each bar's tooltip.
+    private static FrameworkElement Bars(IReadOnlyList<HistoryLine> newestFirst, double width, double top)
+    {
+        var all = newestFirst.Reverse().ToList();
+        var shown = all.Skip(Math.Max(0, all.Count - MaxBars)).ToList();
+        var overflow = all.Count - shown.Count;
+        var canvas = new Canvas { Width = width, Height = BarHeight, Margin = new Thickness(0, top, 0, 0) };
+        var leading = overflow > 0 ? OverflowWidth : 0;
+        if (overflow > 0)
+            canvas.Children.Add(new TextBlock { Text = $"+{overflow}", FontSize = 8, Foreground = IslandInk.Quiet, Margin = new Thickness(0, -3, 0, 0) });
+        var n = shown.Count;
+        var extra = Math.Max(0, width - leading - (n - 1) * BarGap - n * BarFloor);
+        var weights = shown.Select(e => e.Worked is { } w && w > 0 ? Math.Sqrt(w) : 0).ToList();
+        var total = weights.Sum();
+        var x = leading;
+        for (var i = 0; i < n; i++)
+        {
+            var e = shown[i];
+            var w = BarFloor + (total > 0 ? extra * (weights[i] / total) : extra / n);
+            var brand = Core.Agents.Agent.ById(e.AgentId).Brand;
+            var tint = e.Failed ? 0xFFFF736Bu : e.Worked is null ? (brand & 0x00FFFFFF) | 0x73000000u : brand;
+            var bar = new Border
+            {
+                Width = w, Height = BarHeight, CornerRadius = new CornerRadius(BarHeight / 2),
+                Background = Ink.Brush(tint), ToolTip = e.Text,
+            };
+            Canvas.SetLeft(bar, x);
+            canvas.Children.Add(bar);
+            x += w + BarGap;
+        }
+        return canvas;
     }
 }
 
@@ -164,7 +252,8 @@ public static class TodayStripView
 /// pulse when a session finishes — and leaves the rest as a platform gap for now.
 public static class IslandMascot
 {
-    public const string PersonalityKey = "mascotPersonality";
+    /// Core's key (`MascotPersonality.Prefs.Key`), the one Settings ▸ General writes.
+    public const string PersonalityKey = Core.Mascot.MascotPersonality.Prefs.Key;
     public static bool Plays => (SurfacePrefs.Shared.GetBool(PersonalityKey) ?? false) && SystemParameters.ClientAreaAnimation;
 
     /// A turn just finished in the pill: one small pulse.

@@ -9,6 +9,8 @@ using AgentBar.Core.Agents;
 using AgentBar.Core.Sessions;
 using AgentBar.Core.Surfaces;
 using AgentBar.Rendering;
+using AgentBar.Core.Usage;
+using AgentBar.Core.Recap;
 
 namespace AgentBar.Surfaces;
 
@@ -125,7 +127,7 @@ public sealed class TimelineStripView : FrameworkElement
 
 /// What each provider has left (macOS `UsageMeterView`), one line a provider: a name, a
 /// bar, and what the figure means. Present only while the data is fresh enough to be
-/// true — `UsageCenter` (port/recap) decides that and hands only those here.
+/// true — `UsageCenter` decides that and hands only those here.
 public sealed class UsageMeterView : StackPanel
 {
     public UsageMeterView(IReadOnlyList<UsageReading> readings, bool dark)
@@ -141,6 +143,17 @@ public sealed class UsageMeterView : StackPanel
             var label = new TextBlock { Text = r.Label, FontSize = 11, Foreground = quiet };
             var track = new Grid { Height = 5, VerticalAlignment = VerticalAlignment.Center, Margin = new Thickness(4, 0, 8, 0) };
             track.Children.Add(new Border { Background = Ink.Brush(Palette.White(dark ? 0.12 : 0.0)), CornerRadius = new CornerRadius(2.5), BorderBrush = dark ? null : SystemColors.ControlDarkBrush, BorderThickness = new Thickness(dark ? 0 : 0.5) });
+            // A provider that publishes no ceiling, a note, the pace sentence: words that
+            // take the row, no bar pretending to be a measurement.
+            if (!r.HasMeter)
+            {
+                var words = new TextBlock { Text = string.IsNullOrEmpty(r.Label) ? r.Detail : $"{r.Label}  {r.Detail}", FontSize = 10.5, Foreground = r.Tint != 0 ? Ink.Brush(r.Tint) : quiet, TextTrimming = TextTrimming.CharacterEllipsis };
+                Grid.SetColumnSpan(words, 3);
+                row.Children.Add(words);
+                AutomationProperties.SetName(row, words.Text);
+                Children.Add(row);
+                continue;
+            }
             var fill = Math.Clamp(r.Fraction, 0, 1);
             var bar = new Border { CornerRadius = new CornerRadius(2.5), Background = Ink.Brush(r.Tint != 0 ? r.Tint : (fill >= 0.9 ? Palette.SoftRed : fill >= 0.75 ? Palette.AmberDot : Palette.Green)), HorizontalAlignment = HorizontalAlignment.Left };
             track.Children.Add(bar);

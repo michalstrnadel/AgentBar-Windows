@@ -1,9 +1,11 @@
+using AgentBar.Core.Extras;
 using AgentBar.Core.Games;
 using AgentBar.Core.Ledger;
 using AgentBar.Core.Mascot;
 using AgentBar.Core.Rules;
 using AgentBar.Core.Sessions;
 using AgentBar.Core.Surfaces;
+using AgentBar.Core.Usage;
 
 namespace AgentBar.Core.Settings;
 
@@ -22,16 +24,14 @@ public sealed record SettingsToggle(string Id, string Title, string? Subtitle,
 /// pop-up, the budget field, the volume, the recorders) is the window's.
 public static class SettingsToggles
 {
-    /// The live feed under the first working session (`LiveFeedView` on macOS).
-    /// TODO(port/surfaces): the island has no live feed yet; the switch is kept so the
-    /// preference exists when it lands.
-    public const string LiveFeedKey = "islandLiveFeed";
+    /// The live feed under the first working session (`LiveFeedView`). On by default.
+    public const string LiveFeedKey = Recap.LiveFeed.PrefKey;
 
     public static readonly IReadOnlyList<SettingsToggle> Sounds = new[]
     {
-        SettingsToggle.Bool(ExtrasPrefs.SoundsEnabledKey, false, "Play sounds for agent events",
+        SettingsToggle.Bool(ExtrasPrefs.Keys.SoundsEnabled, false, "Play sounds for agent events",
             "A soft cue when a session needs approval, asks a question, or finishes. Never while one is working."),
-        SettingsToggle.Bool(ExtrasPrefs.QuietWhenLookingKey, true, "Quiet while I'm looking at it",
+        SettingsToggle.Bool(ExtrasPrefs.Keys.QuietWhenLooking, true, "Quiet while I'm looking at it",
             "No cue and no banner for a session whose terminal window is in front of you."),
     };
 
@@ -45,9 +45,8 @@ public static class SettingsToggles
         new SettingsToggle(IslandVisibility.Prefs.HideWhenAwayKey, "Hide the island while you're away",
             "After three minutes without keyboard or mouse, even with agents working. Anything waiting on you keeps it up; the first touch brings it back.",
             IslandVisibility.Prefs.HideWhenAway, IslandVisibility.Prefs.SetHideWhenAway),
-        // TODO(port/live-feed): "Show what it's doing right now" (`LiveFeedKey`, on by
-        // default) joins here when `LiveFeed` is ported. Until something reads it, a switch
-        // for it would be a control that does nothing.
+        SettingsToggle.Bool(LiveFeedKey, true, "Show what it's doing right now",
+            "Under the first working session: the last few things it reached for and the last thing it said, read from its own transcript on this PC. Claude Code and Codex."),
         // In the island's card because it is the island's alone — the tray mark never
         // moves for its own amusement.
         new SettingsToggle(MascotPersonality.Prefs.Key, "Let the mascot react",
@@ -64,16 +63,16 @@ public static class SettingsToggles
 
     public static readonly IReadOnlyList<SettingsToggle> Updates = new[]
     {
-        SettingsToggle.Bool(ExtrasPrefs.AutoUpdateKey, true, "Install updates automatically",
+        SettingsToggle.Bool(UpdatePrefs.AutoUpdateKey, true, "Install updates automatically",
             "AgentBar updates itself when nothing is waiting on you."),
     };
 
     public static readonly IReadOnlyList<SettingsToggle> Notifications = new[]
     {
-        SettingsToggle.Bool(ExtrasPrefs.NotifyApprovalsKey, false, "When an agent needs approval"),
-        SettingsToggle.Bool(ExtrasPrefs.NotifyFailuresKey, false, "When a session fails"),
-        SettingsToggle.Bool(ExtrasPrefs.NotifyQuietKey, false, "When everything goes quiet, and you're away"),
-        SettingsToggle.Bool(ExtrasPrefs.NotifyCollisionsKey, false, "When two sessions start editing one file, and you're away"),
+        SettingsToggle.Bool(ExtrasPrefs.Keys.NotifyApprovals, false, "When an agent needs approval"),
+        SettingsToggle.Bool(ExtrasPrefs.Keys.NotifyFailures, false, "When a session fails"),
+        SettingsToggle.Bool(ExtrasPrefs.Keys.NotifyQuiet, false, "When everything goes quiet, and you're away"),
+        SettingsToggle.Bool(ExtrasPrefs.Keys.NotifyCollisions, false, "When two sessions start editing one file, and you're away"),
     };
 
     /// Settings ▸ Approvals. "Remember" lives in the decisions area's own store
@@ -112,8 +111,8 @@ public static class SettingsToggles
               .Append(RulesEnabled).Append(ApprovalShortcut).Append(QueueShortcut).Append(LauncherShortcut);
 }
 
-/// The two choices on General that are not switches: how long a working session may be
-/// silent before its row asks "quiet 12m?", and the per-session budget on Usage.
+/// The two choices that are not switches: how long a working session may be silent
+/// before its row asks "quiet 12m?" (General), and the per-session budget (Usage).
 public static class SettingsChoices
 {
     public static string QuietTitle(int minutes) => minutes == 0 ? "Never" : $"{minutes} min";
@@ -125,16 +124,16 @@ public static class SettingsChoices
         QuietWatch.Minutes = m;
     }
 
-    /// The stored budget, null when off. Stored as invariant text (the store has no
-    /// doubles); "" means off, since the store cannot delete a key.
-    public static double? Budget(IPrefsStore d) => CostBudget.Parse(d.GetString(CostBudget.Key));
+    /// The stored budget, null when off. The engine's own store (`CostBudget.Limit`,
+    /// `usage-prefs.json`) is the one place it lives: a copy in settings.json would be a
+    /// second answer to "is this session over budget?".
+    public static double? Budget() => CostBudget.Limit;
 
     /// Whatever was typed, read as a budget or as off — and returned the way it was
     /// understood, so "abc" turns into an empty field rather than staying there.
-    public static string SetBudget(IPrefsStore d, string typed)
+    public static string SetBudget(string typed)
     {
         var limit = CostBudget.Parse(typed);
-        d.SetString(CostBudget.Key, limit is { } l ? l.ToString("R", System.Globalization.CultureInfo.InvariantCulture) : "");
         CostBudget.Limit = limit;
         return BudgetField(limit);
     }
@@ -142,11 +141,8 @@ public static class SettingsChoices
     /// "5", "2.50", or empty: the field holds the number, the "$" sits in front of it.
     public static string BudgetField(double? limit) => limit is { } l ? CostBudget.Amount(l)[1..] : "";
 
-    /// The two values the rows read from Core's statics, loaded from the store — at
-    /// launch, and whenever Settings changed something.
-    public static void Apply(IPrefsStore d)
-    {
-        QuietWatch.Minutes = QuietWatch.Read(d);
-        CostBudget.Limit = Budget(d);
-    }
+    /// The value the rows read from Core's statics, loaded from the store — at launch,
+    /// and whenever Settings changed something. The budget needs no copy: `CostBudget`
+    /// reads its own store.
+    public static void Apply(IPrefsStore d) => QuietWatch.Minutes = QuietWatch.Read(d);
 }

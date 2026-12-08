@@ -7,6 +7,7 @@ using AgentBar.Core.Awake;
 using AgentBar.Core.Home;
 using AgentBar.Core.Surfaces;
 using AgentBar.Games;
+using AgentBar.Extras;
 using AgentBar.Stores;
 
 namespace AgentBar.Surfaces;
@@ -29,18 +30,9 @@ public static class AppMenuActions
     public static AppMenuModel.Inputs Inputs()
     {
         var uc = UpdateChecker.Shared;
-        var update = uc.Status switch
-        {
-            UpdateChecker.State.Checking => UpdateStatus.Checking,
-            UpdateChecker.State.UpToDate => UpdateStatus.UpToDate,
-            UpdateChecker.State.Available => UpdateStatus.Available(uc.LatestVersion ?? ""),
-            UpdateChecker.State.Downloading => UpdateStatus.Downloading(uc.LatestVersion ?? ""),
-            UpdateChecker.State.Failed => UpdateStatus.Failed("check failed"),
-            _ => UpdateStatus.Idle,
-        };
         return new AppMenuModel.Inputs
         {
-            Update = update,
+            Update = uc.Status,
             AppVersion = uc.CurrentVersion,
             SystemColor = IconColor.System(SurfacePrefs.Shared),
             SoundsOn = Seams.Sounds.Enabled,
@@ -90,7 +82,8 @@ public static class AppMenuActions
             case AppMenuAction.OpenDiagnostics: Seams.Windows.ShowSettings("diagnostics"); break;
             case AppMenuAction.OpenSettings: Seams.Windows.ShowSettings(); break;
             case AppMenuAction.OpenKeepAwakeSettings: Seams.Windows.ShowSettings("awake"); break;
-            case AppMenuAction.CheckForUpdates: _ = UpdateChecker.Shared.Check(manual: true); break;
+            // The click is the only thing that opens the update window (`UpdatePrompt`).
+            case AppMenuAction.CheckForUpdates: UpdateChecker.Shared.CheckFromMenuClick(); break;
             case AppMenuAction.InstallUpdate: _ = UpdateChecker.Shared.InstallAvailable(); break;
             case AppMenuAction.OpenWhatsNew: UpdateChecker.Shared.OpenReleasesPage(); break;
             case AppMenuAction.SendFeedback:

@@ -69,14 +69,14 @@ public sealed class URLCommands
     /// system look at.
     public const int MaxPath = 1_024;
 
-    /// The Settings pages a link may name, as the Settings window spells them. The
-    /// macOS names; the app replaces this with its own page list at startup if it
-    /// differs.
-    public static IReadOnlySet<string> SettingsPages { get; set; } = new HashSet<string>(StringComparer.Ordinal)
-    {
-        "general", "keep-awake", "awake-triggers", "agents", "notifications", "shortcuts", "usage",
-        "approvals", "rules", "phone", "claude-code", "diagnostics", "whats-new",
-    };
+    /// The Settings pages a link may name, as the Settings window spells them
+    /// (`SettingsPages.Raw`): the sidebar's own list, so a page added there is linkable and
+    /// a link never names one the window does not have. Your Day's page is in the sidebar
+    /// only once something contributes it, so a link may not name it.
+    public static IReadOnlySet<string> SettingsPages { get; set; } = new HashSet<string>(
+        global::AgentBar.Core.Settings.SettingsPages.Visible(yourDayContributed: false)
+            .Select(global::AgentBar.Core.Settings.SettingsPages.Raw),
+        StringComparer.Ordinal);
 
     // MARK: - Parsing (pure)
 

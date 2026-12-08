@@ -34,10 +34,11 @@ public sealed class AppWindows : IAppWindows
 
     public void ShowWelcome() => WelcomeWindow.Shared.ShowWindow(firstRun: false);
 
-    /// TODO(port/extras): `LauncherPanel` lives in the extras lane.
+    /// The launcher is the extras' (`LauncherPanel`): at launch `Seams.Windows` becomes
+    /// `ExtrasHost.Windows(AppWindows.Shared)`, which answers these two and passes every
+    /// other member through. Reached directly, there is no launcher to show.
     public void ShowLauncher() { }
 
-    /// TODO(port/extras): false until the launcher exists, so no row offers its shortcut.
     public bool LauncherShortcutEnabled => false;
 
     /// Opens the sheet filled in from the card; the person still presses Save (rule 3).

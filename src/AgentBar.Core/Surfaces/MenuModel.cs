@@ -2,6 +2,7 @@ using AgentBar.Core.Agents;
 using AgentBar.Core.Blast;
 using AgentBar.Core.Requests;
 using AgentBar.Core.Sessions;
+using AgentBar.Core.Usage;
 
 namespace AgentBar.Core.Surfaces;
 
@@ -96,6 +97,13 @@ public abstract record MenuEntry
     public sealed record KeystrokeButtons(Session Session, IReadOnlyList<ButtonSpec> Specs) : MenuEntry;
 
     public sealed record Usage(IReadOnlyList<UsageReading> Readings) : MenuEntry;
+    /// "Continue <project> Elsewhere ▸": the session's quota runs out at `RunsOutAt` at
+    /// this pace. A submenu of agents to hand it to; nothing is started by the row.
+    public sealed record ContinueElsewhere(Session Session, DateTimeOffset RunsOutAt) : MenuEntry
+    {
+        public string Title => $"Continue {(Session.Project.Length == 0 ? Session.Agent.Name : Session.Project)} Elsewhere";
+        public string ToolTip => $"{Session.Agent.Name} runs out ~{UsageCenter.When(RunsOutAt)} at this pace";
+    }
     public sealed record Today(string Headline, IReadOnlyList<HistoryLine> Entries, int More, string? Waiting) : MenuEntry;
     public sealed record YourDay : MenuEntry;
     public sealed record NewTask(string? ToolTip) : MenuEntry;
@@ -178,8 +186,11 @@ public static class MenuModel
         // What each provider has left — shown while the data is fresh enough to be true.
         var readings = Seams.Usage.Readings();
         if (readings.Count > 0) menu.Add(new MenuEntry.Usage(readings));
-        // TODO(port/recap): `Handoff.runningOut` — "Continue <project> Elsewhere" under the
-        // meter when a session's quota runs out within half an hour.
+        // A session whose quota runs out within half an hour gets the way out right under
+        // the meter that says so: carry it on in another agent (`Handoff`).
+        foreach (var s in i.Sessions)
+            if (Seams.RunningOut(s) is { } f)
+                menu.Add(new MenuEntry.ContinueElsewhere(s, f.RunsOutAt));
         var (headline, entries) = Seams.History.Today();
         menu.Add(new MenuEntry.Today(headline, entries.Take(12).ToList(), Math.Max(0, entries.Count - 12),
             Seams.Ledger.WaitingLine(i.Now)));

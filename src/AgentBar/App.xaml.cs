@@ -1,17 +1,23 @@
 using System;
 using System.IO;
+using System.Linq;
 using System.Threading;
 using System.Windows;
 using System.Threading.Tasks;
+using AgentBar.Core.Extras;
 using AgentBar.Core.Home;
 using AgentBar.Core.Integration;
+using AgentBar.Core.Recap;
+using AgentBar.Core.Usage;
 using AgentBar.Core.Ledger;
 using AgentBar.Core.Mascot;
 using AgentBar.Core.Requests;
 using AgentBar.Core.Settings;
 using AgentBar.Core.Surfaces;
 using AgentBar.Decisions;
+using AgentBar.Recap;
 using AgentBar.Settings;
+using AgentBar.Extras;
 using AgentBar.Stores;
 using AgentBar.Surfaces;
 using AgentBar.Welcome;
@@ -35,8 +41,19 @@ public partial class App : Application
         if (AgentBar.Awake.LidSleepWatcher.TryRun(e.Args)) { Shutdown(); return; }
 
         // One tray icon per user session; a second launch (e.g. a hook relaunch race) exits.
+        // One Windows started for an `agentbar://` link hands the link to the running copy
+        // first (a named pipe, `UrlProtocol`); a link only fills something in.
         _instanceLock = new Mutex(initiallyOwned: true, "AgentBar.SingleInstance", out var isNew);
-        if (!isNew) { Shutdown(); return; }
+        if (!isNew)
+        {
+            ExtrasHost.ForwardLinks(e.Args);
+            Shutdown();
+            return;
+        }
+
+        // Before any surface exists: an update staged before the last quit installs now,
+        // while a relaunch is invisible. True means this copy is leaving.
+        if (UpdateChecker.Shared.ResumeAtLaunch()) { Shutdown(); return; }
 
         // The keys settings.json held before this launch wrote any: an empty or missing
         // file is a copy that has never run on this account. Read first, or the launch's
@@ -54,15 +71,30 @@ public partial class App : Application
         EnsureDirectories();
 
         // The ledger's seal key lives under DPAPI; it is fetched off the UI thread so the
-        // first decision never waits on it, and the whole ledger is verified once.
+        // first decision never waits on it. The ledger is pruned and verified by the
+        // housekeeping below, at launch and every six hours.
         LedgerSeal.Install(new DpapiLedgerKeyStore());
         LedgerSeal.Shared.WarmInBackground();
-        _ = Task.Run(() => LedgerSeal.Shared.VerifyAndRecord(DecisionLedger.FileUrl, version));
 
         // The decisions area behind the surfaces' seams, and the windows they ask for.
         DecisionWiring.PlugSeams(prefs);
         Seams.Windows = AppWindows.Shared;
         SettingsChoices.Apply(prefs);
+
+        // The recap and usage units: what finished today, each provider's quota, Your Day
+        // and Replay — all of it opened by a click or a link, never on a schedule.
+        Seams.History = new HistoryDigestSeam();
+        Seams.Usage = new UsageCenterSeam();
+        Seams.Replay = RecapReplay.Shared;
+        Seams.RunningOut = s => Handoff.RunningOut(s, UsageCenter.Shared.Readings);
+        ClaudeQuota.Secrets = new DpapiClaudeSecretStore();
+        // The ledger feeds Your Day: its decisions, the receipt's riskiest command
+        // (`BlastRadius`) and the stamp of how the record verifies.
+        RecapLedger.Wire();
+        WrapWindow.LedgerSource = () => RecapLedger.Entries();
+        WrapWindow.StampSource = RecapLedger.Stamp;
+        RecapWiring.AppVersion = version;
+        RecapWiring.StartHousekeeping();
 
         // Tell the hooks somebody can answer (watcher.json, every 15 s), and record where
         // we live so a hook can relaunch us (app-path; Windows has no `open -b`).
@@ -70,7 +102,20 @@ public partial class App : Application
         _heartbeat.Start();
 
         _surfaces = new SurfaceHub();
+
+        // Toasts, sounds, the phone, the launcher, `agentbar://` links: every one off
+        // until switched on, and every one shown only because something asked.
+        var extras = ExtrasHost.Attach(prefs, AgentActions.Shared, Dispatcher);
+        Seams.Sounds = extras.Sounds;
+        Seams.Windows = extras.Windows(AppWindows.Shared);
+        SettingsSeams.Extras = new ExtrasSettings(extras);
+        // "All quiet" says what the burst was; the launcher offers recent projects.
+        extras.BurstHeadline = BurstHeadline;
+        extras.History = () => HistoryStore.Cached().Select(r => new Launcher.HistoryRecord(r.Project, r.Cwd, r.EndedAt));
+        _surfaces.Extras = extras;
+
         _surfaces.Start();
+        UsageCenter.Shared.Start();
 
         // Idempotent: refresh the bundled hook scripts and wire them into each agent's
         // config. Runs on a background thread; failures retry next launch.
@@ -83,6 +128,18 @@ public partial class App : Application
             WelcomeWindow.Shared.ShowWindow(firstRun: true);
             WelcomeFlow.MarkShownOnce(prefs);
         }
+
+        // A link this launch was started for. Held until the first poll lands
+        // (`StoresReady`), so a session it names can be found.
+        extras.HandleLinks(e.Args);
+    }
+
+    /// What finished in a burst, for "All quiet" — null when nothing was recorded, and
+    /// then no toast is posted at all.
+    private static string? BurstHeadline(double since, double until)
+    {
+        var (summary, _) = HistoryDigest.Digest(HistoryStore.Cached(), since, until);
+        return summary.IsEmpty ? null : HistoryDigest.Headline(summary);
     }
 
     private static void EnsureDirectories()
@@ -98,6 +155,7 @@ public partial class App : Application
     {
         // Only while it is still ours: a CLI `watch` may have taken the heartbeat over.
         _heartbeat?.Stop();
+        UsageCenter.Shared.Stop();
         _surfaces?.Dispose();
         _instanceLock?.Dispose();
         base.OnExit(e);

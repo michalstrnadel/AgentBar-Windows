@@ -1,6 +1,7 @@
 using System;
 using System.Windows;
 using System.Windows.Controls;
+using AgentBar.Core.Extras;
 using AgentBar.Core.Settings;
 using AgentBar.Decisions;
 using AgentBar.Surfaces;
@@ -10,9 +11,8 @@ namespace AgentBar.Settings;
 /// Settings ▸ Phone (`PhonePage`): approvals on the phone through ntfy. Off until it
 /// is switched on here — no link, rule or agent output may turn it on (CLAUDE.md rule 2).
 ///
-/// The page only stores preferences (`ExtrasPrefs`) and asks the relay to re-read them;
-/// the relay itself belongs to the extras port (`SettingsSeams.Extras`). Until that
-/// plugs in, every preference still shows and saves, and Send a Test says why it can't.
+/// The page only stores the relay's own preferences (`PhoneRelayPrefs`) and asks the relay to re-read them;
+/// the relay itself is `PhoneRelayHost`, reached through `SettingsSeams.Extras`.
 ///
 /// macOS draws a QR code of the subscribe link. The BCL has no QR generator and no new
 /// package may come in, so the link is shown as text with a copy button (Platform gap).
@@ -37,8 +37,8 @@ public sealed class PhonePage : UserControl
         _on = SettingsChrome.Toggle("Send requests to my phone", ToggleOn);
         _when = SettingsChrome.Popup(new[]
         {
-            ("When I'm Away", ExtrasPrefs.PhoneWhen.Away),
-            ("Always", ExtrasPrefs.PhoneWhen.Always),
+            ("When I'm Away", PhoneRelay.When.Away),
+            ("Always", PhoneRelay.When.Always),
         }, WhenChanged);
         _command = SettingsChrome.Toggle("Include the command", ToggleCommand);
         _test = SettingsChrome.SmallButton("Send a Test", SendTest);
@@ -93,15 +93,15 @@ public sealed class PhonePage : UserControl
         try
         {
             var d = SurfacePrefs.Shared;
-            var enabled = ExtrasPrefs.PhoneEnabled(d);
+            var enabled = PhoneRelayPrefs.Enabled(d);
             _on.On = enabled;
-            SettingsChrome.Select(_when, ExtrasPrefs.GetPhoneWhen(d));
-            _command.On = ExtrasPrefs.GetPhoneDetail(d) == ExtrasPrefs.PhoneDetail.Full;
-            var topic = ExtrasPrefs.PhoneTopic(d);
+            SettingsChrome.Select(_when, PhoneRelayPrefs.When(d));
+            _command.On = PhoneRelayPrefs.Detail(d) == PhoneRelay.Detail.Full;
+            var topic = PhoneRelayPrefs.Topic(d);
             _topic.Text = topic;
-            var server = ExtrasPrefs.PhoneServer(d);
-            _link.Text = ExtrasPrefs.SubscribeLink(server, topic);
-            var host = ExtrasPrefs.ServerUrl(server)?.Host ?? "not set";
+            var server = PhoneRelayPrefs.Server(d);
+            _link.Text = PhoneRelay.SubscribeLink(server, topic);
+            var host = PhoneRelay.ServerUrl(server)?.Host ?? "not set";
             _server.Text = host + (SettingsSeams.Extras.PhoneHasToken ? " · with a token" : "");
             _when.IsEnabled = enabled;
             _command.IsEnabled = enabled;
@@ -113,27 +113,27 @@ public sealed class PhonePage : UserControl
     private void ToggleOn()
     {
         if (_reloading) return;
-        ExtrasPrefs.SetPhoneEnabled(SurfacePrefs.Shared, _on.On);
+        PhoneRelayPrefs.SetEnabled(SurfacePrefs.Shared, _on.On);
         if (!_on.On) _result.Text = Untested;
         Commit();
     }
 
     private void WhenChanged()
     {
-        if (_reloading || !SettingsChrome.TrySelected(_when, out ExtrasPrefs.PhoneWhen w)) return;
-        ExtrasPrefs.SetPhoneWhen(SurfacePrefs.Shared, w);
+        if (_reloading || !SettingsChrome.TrySelected(_when, out PhoneRelay.When w)) return;
+        PhoneRelayPrefs.SetWhen(SurfacePrefs.Shared, w);
         Commit();
     }
 
     private void ToggleCommand()
     {
         if (_reloading) return;
-        ExtrasPrefs.SetPhoneDetail(SurfacePrefs.Shared,
-            _command.On ? ExtrasPrefs.PhoneDetail.Full : ExtrasPrefs.PhoneDetail.Private);
+        PhoneRelayPrefs.SetDetail(SurfacePrefs.Shared,
+            _command.On ? PhoneRelay.Detail.Full : PhoneRelay.Detail.Private);
         Commit();
     }
 
-    private void CopyTopic() => Copy(ExtrasPrefs.PhoneTopic(SurfacePrefs.Shared));
+    private void CopyTopic() => Copy(PhoneRelayPrefs.Topic(SurfacePrefs.Shared));
 
     private void CopyLink() => Copy(_link.Text);
 
@@ -148,13 +148,13 @@ public sealed class PhonePage : UserControl
         if (!DecisionsChrome.Confirm(this, "Start a new topic?",
                 "Do this if the topic was seen by anyone else. The phone stops receiving until you "
                 + "subscribe it to the new one.\n\nStart a new topic?", "New Topic", "Cancel")) return;
-        ExtrasPrefs.RegenerateTopic(SurfacePrefs.Shared);
+        PhoneRelayPrefs.RegenerateTopic(SurfacePrefs.Shared);
         Commit();
     }
 
     private void ChangeServer()
     {
-        var dialog = new ServerDialog(ExtrasPrefs.PhoneServer(SurfacePrefs.Shared), SettingsSeams.Extras.PhoneHasToken)
+        var dialog = new ServerDialog(PhoneRelayPrefs.Server(SurfacePrefs.Shared), SettingsSeams.Extras.PhoneHasToken)
         {
             Owner = Window.GetWindow(this),
         };
@@ -165,13 +165,13 @@ public sealed class PhonePage : UserControl
             Commit();
             return;
         }
-        var raw = dialog.Server.Length == 0 ? ExtrasPrefs.DefaultServer : dialog.Server;
-        if (ExtrasPrefs.ServerUrl(raw) is null)
+        var raw = dialog.Server.Length == 0 ? PhoneRelay.DefaultServer : dialog.Server;
+        if (PhoneRelay.ServerUrl(raw) is null)
         {
             _result.Text = ExtrasPrefs.BadServer;
             return;
         }
-        ExtrasPrefs.SetPhoneServer(SurfacePrefs.Shared, raw);
+        PhoneRelayPrefs.SetServer(SurfacePrefs.Shared, raw);
         if (dialog.Token.Length > 0) SettingsSeams.Extras.SetPhoneToken(dialog.Token);
         Commit();
     }
@@ -183,7 +183,7 @@ public sealed class PhonePage : UserControl
         SettingsSeams.Extras.PhoneSendTest(sentence => Dispatcher.BeginInvoke(() =>
         {
             _result.Text = sentence;
-            _test.IsEnabled = ExtrasPrefs.PhoneEnabled(SurfacePrefs.Shared) && SettingsSeams.Extras.Available;
+            _test.IsEnabled = PhoneRelayPrefs.Enabled(SurfacePrefs.Shared) && SettingsSeams.Extras.Available;
             Changed?.Invoke();
         }));
     }

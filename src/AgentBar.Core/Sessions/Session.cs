@@ -106,7 +106,13 @@ public sealed record Session
     {
         using var doc = JsonRead.ParseFile(path);
         if (doc is null || doc.RootElement.ValueKind != JsonValueKind.Object) return null;
-        return FromJson(Path.GetFileNameWithoutExtension(path), doc.RootElement);
+        // A string the reader cannot turn into text (half a surrogate pair, `"\ud800"`)
+        // throws from inside the reader. Any writer can leave one in a row, and one bad
+        // row must not take the store's whole poll down with it: it reads as no row.
+        try { return FromJson(Path.GetFileNameWithoutExtension(path), doc.RootElement); }
+        catch (InvalidOperationException) { return null; }
+        catch (FormatException) { return null; }
+        catch (ArgumentException) { return null; }
     }
 
     /// The row object `o`, filed under `id`.

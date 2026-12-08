@@ -72,7 +72,38 @@ public sealed record ExtrasPrefs(
         ScreenshotShelf: d.GetBool(Keys.ScreenshotShelf) ?? false);
 
     public static void SetSoundVolume(IPrefsStore d, double volume) =>
-        d.SetInt(Keys.SoundVolumePercent, (int)Math.Round(Math.Clamp(volume, 0, 1) * 100));
+        d.SetInt(Keys.SoundVolumePercent, (int)Math.Round(Math.Clamp(double.IsFinite(volume) ? volume : 0.5, 0, 1) * 100));
+
+    /// `%USERPROFILE%\.agentbar\sounds` — a file named permission, question, done or ack
+    /// replaces that cue (`SoundPack`).
+    public static string SoundsFolder(string? root = null) => SoundPack.Directory(root);
+
+    // MARK: - The old "when a session finishes" switch
+
+    /// The 1.17 switch that announced every `done`. Read once, by the migration.
+    public const string NotifyDoneKey = "notifyDone";
+    public const string NotifyMigratedKey = "notifyMigrated18";
+
+    /// `notifyDone` is gone. Someone who ticked it wanted to hear about endings, so they
+    /// get both of the switches that replaced it — once, and never again even if they
+    /// turn them back off.
+    public static void MigrateNotifications(IPrefsStore d)
+    {
+        if (d.GetBool(NotifyMigratedKey) == true) return;
+        d.SetBool(NotifyMigratedKey, true);
+        if (d.GetBool(NotifyDoneKey) != true) return;
+        d.SetBool(Keys.NotifyFailures, true);
+        d.SetBool(Keys.NotifyQuiet, true);
+    }
+
+    /// Lives in one place because the caption is rebuilt whenever Windows has something
+    /// to say about notifications — two copies of it drifted once on macOS.
+    public const string NotifyCaption =
+        "Only for what wants an answer — nothing is announced just for finishing. "
+        + "The summary and a collision wait until you have been away from the keyboard "
+        + "for two minutes.";
+
+    public const string BadServer = "That server address will not do — https, or http on your own network.";
 }
 
 /// The phone relay's and the updater's keys, as those units define them.

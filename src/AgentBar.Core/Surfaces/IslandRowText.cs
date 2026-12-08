@@ -1,4 +1,5 @@
 using AgentBar.Core.Sessions;
+using AgentBar.Core.Usage;
 
 namespace AgentBar.Core.Surfaces;
 
@@ -54,7 +55,9 @@ public static class IslandRowText
         }
     }
 
-    public sealed record Chip(string Text, uint Tint, string? ToolTip = null, string? Spoken = null);
+    /// `Handoff`: the chip is the way to carry the work over — a click on it opens the
+    /// row's "Continue in" menu instead of jumping to the session.
+    public sealed record Chip(string Text, uint Tint, string? ToolTip = null, string? Spoken = null, bool Handoff = false);
 
     /// Only what tells this row apart or wants a look. A compact row keeps only what is
     /// amber; the first row adds the quiet facts (model when it differs, cost).
@@ -99,8 +102,15 @@ public static class IslandRowText
             out_.Add(new Chip(QuietWatch.Label(quiet), Palette.AmberDot,
                 $"No word from {agent.Name} for {quiet} minutes. A long command is quiet too — click the row to look.",
                 $"Quiet for {quiet} minutes"));
-        // TODO(port/recap): `Handoff.runningOut` — the "runs out ~" chip that carries the
-        // work to another agent.
+        // The quota this session draws on runs out within half an hour: say when, and
+        // make the chip the way to carry the work over (`Handoff`).
+        if (Seams.RunningOut(s) is { } f && Extras.Handoff.CanHandOff(s, Directory.Exists))
+        {
+            var when = UsageCenter.When(f.RunsOutAt);
+            out_.Add(new Chip(UsagePace.Short(f) + " ↗", Palette.AmberDot,
+                $"{agent.Name}'s limit runs out ~{when} at this pace. Click to carry on in another agent.",
+                $"Limit runs out at {when}. Continue in another agent", Handoff: true));
+        }
         return out_;
     }
 }

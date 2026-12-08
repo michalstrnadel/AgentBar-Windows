@@ -8,6 +8,7 @@ using AgentBar.Core.Requests;
 using AgentBar.Core.Sessions;
 using AgentBar.Core.Surfaces;
 using AgentBar.Surfaces;
+using AgentBar.Core.Usage;
 
 namespace AgentBar.Island;
 
@@ -40,7 +41,7 @@ public sealed partial class IslandController
             // The list leads with whatever needs the user, so the first row is the hero —
             // boxed, with the mark; the rest stay one quiet line each.
             var style = i == 0 ? IslandRowView.Style.Hero : IslandRowView.Style.Compact;
-            yield return new IslandRowView(s, style, showModel, RowWidth, Click);
+            yield return new IslandRowView(s, style, showModel, RowWidth, Click, RowMenu, HandFiles);
             // Another session on the same file or in the same checkout: a line under the
             // row, before any card it raised.
             if (s.Collision is { } mark)
@@ -204,6 +205,24 @@ public sealed partial class IslandController
     }
 
     private void Click(Session s) => AgentActions.Shared.Focus(s, _host.Requests);
+
+    /// A row's right-click, or its "runs out" chip: Continue in… and Replay Last Turn….
+    /// Opens a menu; every item in it is one more click away from doing anything.
+    private void RowMenu(Session s, FrameworkElement anchor)
+    {
+        if (Extras.HandoffMenu.RowMenu(s) is { } menu) Open(menu, anchor);
+    }
+
+    /// Files the person dropped on a row: into that session's prompt when its tab can be
+    /// verified, on the clipboard otherwise — never with a Return (`DropToAgent`). The
+    /// pill says which.
+    private void HandFiles(Session s, IReadOnlyList<string> paths)
+    {
+        if (Extras.ExtrasHost.Shared is not { } extras) return;
+        extras.HandFiles(paths, s, outcome =>
+            _host.FlashText(Core.Extras.DropToAgent.Say(outcome),
+                outcome is Core.Extras.DropToAgent.Outcome.Refused ? Palette.AmberDot : Palette.Green, Now));
+    }
 
     /// The Collision Radar line: brings the other session's terminal forward and nothing
     /// else — no defer, no answer.

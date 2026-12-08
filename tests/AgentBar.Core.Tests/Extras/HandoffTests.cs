@@ -2,6 +2,7 @@ using AgentBar.Core.Agents;
 using AgentBar.Core.Extras;
 using AgentBar.Core.Sessions;
 using AgentBar.Core.Tests.Surfaces;
+using AgentBar.Core.Usage;
 
 namespace AgentBar.Core.Tests.Extras;
 
@@ -95,5 +96,24 @@ public class HandoffTests
         Assert.Equal("Claude", Handoff.Provider("claude"));
         Assert.Equal("Codex", Handoff.Provider("codex"));
         Assert.Null(Handoff.Provider("gemini"));
+    }
+
+    [Fact]
+    public void RunningOutOnlyWhenTheForecastIsUnderHalfAnHour()
+    {
+        var s = Row();
+        var now = DateTimeOffset.FromUnixTimeSeconds(2_000_000_000);
+        var w = new UsageWindow("5h", 90, now.AddSeconds(7_200));
+        var readings = new[] { new UsageCenter.Reading("Claude", "", windows: new[] { w }) };
+        var soon = new UsagePace.Forecast(now.AddSeconds(1_200), 30);
+        var later = new UsagePace.Forecast(now.AddSeconds(4_000), 9);
+        Assert.Equal(soon, Handoff.RunningOut(s, readings, (_, _) => soon, now));
+        Assert.Null(Handoff.RunningOut(s, readings, (_, _) => later, now));
+        // Another provider's quota is not this session's.
+        var codex = new[] { new UsageCenter.Reading("Codex", "", windows: new[] { w }) };
+        Assert.Null(Handoff.RunningOut(s, codex, (_, _) => soon, now));
+        // Nor is a cloud run's, or a row that is only a guess.
+        Assert.Null(Handoff.RunningOut(Row(entrypoint: "cloud"), readings, (_, _) => soon, now));
+        Assert.Null(Handoff.RunningOut(s with { Decayed = true }, readings, (_, _) => soon, now));
     }
 }

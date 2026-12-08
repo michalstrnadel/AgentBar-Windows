@@ -324,3 +324,42 @@ public class DenyNoteTests
         Assert.EndsWith("…", outp);
     }
 }
+
+/// Half a surrogate pair (`"\ud800"`) throws from inside the JSON reader. Any hook, tool
+/// or person can write one, and one bad file must not take the poll down with it.
+public class LoneSurrogateTests
+{
+    [Theory]
+    [InlineData("""{"sessionId":"s","toolName":"Bash","display":"Bash: \ud800"}""")]
+    [InlineData("""{"sessionId":"\udc00","toolName":"Bash"}""")]
+    [InlineData("""{"sessionId":"s","toolName":"Bash","context":{"kind":"bash","command":"rm \ud800"}}""")]
+    public void ARequestWithALoneSurrogateIsNoRequestRatherThanAThrow(string json)
+    {
+        var r = ApprovalRequest.FromBytes("s-p.json", Encoding.UTF8.GetBytes(json));
+        Assert.Null(r);
+    }
+
+    [Fact]
+    public void AGoodRequestBesideABadOneStillReads()
+    {
+        var dir = Path.Combine(Path.GetTempPath(), "agentbar-surrogate-" + Guid.NewGuid().ToString("N"));
+        Directory.CreateDirectory(dir);
+        try
+        {
+            File.WriteAllText(Path.Combine(dir, "bad-p.json"), """{"sessionId":"\ud800","toolName":"Bash"}""");
+            File.WriteAllText(Path.Combine(dir, "good-p.json"), """{"sessionId":"good","toolName":"Bash"}""");
+            var read = Directory.GetFiles(dir).Select(ApprovalRequest.FromFile).OfType<ApprovalRequest>().ToList();
+            Assert.Equal("good", Assert.Single(read).SessionId);
+        }
+        finally { Directory.Delete(dir, recursive: true); }
+    }
+
+    [Fact]
+    public void ASessionRowWithALoneSurrogateIsNoRowRatherThanAThrow()
+    {
+        var path = Path.Combine(Path.GetTempPath(), "agentbar-surrogate-" + Guid.NewGuid().ToString("N") + ".json");
+        File.WriteAllText(path, """{"agent":"claude","state":"working","label":"\ud800","ts":1784844796}""");
+        try { Assert.Null(Core.Sessions.Session.FromFile(path)); }
+        finally { File.Delete(path); }
+    }
+}

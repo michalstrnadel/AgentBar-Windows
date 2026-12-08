@@ -10,6 +10,7 @@ using AgentBar.Core.Awake;
 using AgentBar.Core.Games;
 using AgentBar.Core.Surfaces;
 using AgentBar.Games;
+using AgentBar.Extras;
 using AgentBar.Stores;
 using AgentBar.Surfaces;
 using AgentBar.Tray;
@@ -51,10 +52,34 @@ public sealed partial class IslandController
         var all = Seams.Usage.Readings();
         var active = _host.Sessions.Select(s => Seams.Usage.ProviderForAgent(s.AgentId)).OfType<string>().ToHashSet();
         var shown = Seams.Usage.Relevant(all, active, active.Count == 0 ? Seams.History.LastUsedProvider() : null);
+        // The latest screenshot, while it is fresh: off until switched on, because reading
+        // the Screenshots folder is the person's to allow. Only inside an open island.
+        if (ExtrasHost.Shared?.LatestScreenshot() is { } shot)
+        {
+            var chip = new ScreenshotChip(shot) { Margin = new Thickness(6, 0, 0, 0), VerticalAlignment = VerticalAlignment.Center };
+            chip.Choose += c => ShowScreenshotTargets(c);
+            DockPanel.SetDock(chip, Dock.Right);
+            row.Children.Add(chip);
+        }
         row.Children.Add(shown.Count > 0 ? new UsageMeterView(shown, dark: true) : new FrameworkElement());
-        // TODO(later wave): `ScreenshotShelf` chip — off until switched on, reads the
-        // screenshot folder.
         return row;
+    }
+
+    /// A click on the screenshot chip: the sessions it could go to. Picking one hands the
+    /// file over the way a drop does (`DropToAgent`); the menu itself does nothing.
+    private void ShowScreenshotTargets(ScreenshotChip chip)
+    {
+        var menu = new ContextMenu();
+        menu.Items.Add(new MenuItem { Header = "Hand the screenshot to…", IsEnabled = false });
+        foreach (var s in _host.VisibleSessions)
+        {
+            var target = s;
+            var item = new MenuItem { Header = IslandRowText.CompactTitle(s) };
+            item.Click += (_, _) => HandFiles(target, new[] { chip.File });
+            menu.Items.Add(item);
+        }
+        if (menu.Items.Count == 1) menu.Items.Add(new MenuItem { Header = "No session to hand it to", IsEnabled = false });
+        Open(menu, chip);
     }
 
     private static Button FooterButton(string glyph, string toolTip, double size, bool accent = false)

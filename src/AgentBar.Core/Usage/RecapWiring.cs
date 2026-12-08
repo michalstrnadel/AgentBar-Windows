@@ -1,3 +1,4 @@
+using AgentBar.Core.Ledger;
 using AgentBar.Core.Recap;
 using AgentBar.Core.Sessions;
 
@@ -21,15 +22,20 @@ public static class RecapWiring
         store.Changed += Observe;
     }
 
-    /// The ledger rows the day lines count, supplied by the host (the ledger is ported
-    /// elsewhere). Empty until set.
+    /// The ledger rows the day lines count (`Integration.RecapLedger.Wire` sets it).
+    /// Empty until set.
     public static Func<IReadOnlyList<LedgerEntry>> Ledger { get; set; } = () => Array.Empty<LedgerEntry>();
 
     private static Timer? _housekeeping;
 
+    /// The version the ledger's verification is recorded under (`LedgerSeal.VerifyAndRecord`).
+    public static string AppVersion { get; set; } = "dev";
+
     /// `main.swift`'s housekeeping: the year's day lines first, from the thirty days the
-    /// prune is about to start forgetting (`DayLog`), then the prune — at launch and
-    /// every six hours, off the UI thread. A tray app runs for weeks, so the ceilings
+    /// prunes are about to start forgetting (`DayLog`), then the history's and the
+    /// ledger's prunes, then the ledger's check, whose verdict `agentbar ledger verify`
+    /// reads — at launch and every six hours, off the UI thread. A tray app runs for
+    /// weeks, and the Claude Code mod writes a ledger row per tool call, so the ceilings
     /// only held across a restart without the timer.
     public static void StartHousekeeping()
     {
@@ -40,8 +46,13 @@ public static class RecapWiring
     {
         try
         {
+            // The seal's key first, waited for here and never on the approval path: the
+            // prune re-seals what it keeps, and an unloaded key would leave it unsealed.
+            LedgerSeal.Shared.Warm();
             DayLog.Refresh(ledger: Ledger);
             HistoryStore.Prune();
+            DecisionLedger.Prune();
+            LedgerSeal.Shared.VerifyAndRecord(DecisionLedger.FileUrl, AppVersion);
         }
         catch (IOException) { }
         catch (UnauthorizedAccessException) { }
