@@ -296,9 +296,21 @@ public sealed partial class IslandController : IDisposable
         }
         else
         {
-            var body = _host.BreakShown && _game is not null ? GameBody(_game) : PanelBody(monitor);
-            var wrapper = new Border { Padding = new Thickness(IslandContentView.HPad, IslandContentView.VPad, IslandContentView.HPad, IslandContentView.VPad), Child = body };
-            _content.Body = wrapper;
+            // A game already on screen stays where it is. Taking it out and putting it
+            // back on every redraw (once a second while an agent works) unloaded it, and
+            // an unloaded game stops its clock and loses the keyboard: Space started it
+            // and then nothing moved.
+            Border wrapper;
+            if (_host.BreakShown && _game is not null && _game.Parent is Border kept && ReferenceEquals(_content.Body, kept))
+            {
+                wrapper = kept;
+            }
+            else
+            {
+                var body = _host.BreakShown && _game is not null ? GameBody(_game) : PanelBody(monitor);
+                wrapper = new Border { Padding = new Thickness(IslandContentView.HPad, IslandContentView.VPad, IslandContentView.HPad, IslandContentView.VPad), Child = body };
+                _content.Body = wrapper;
+            }
             var bodyWidth = _host.BreakShown ? IslandGameView.IslandSize.Width + 2 * IslandContentView.HPad : IslandHost.ExpandedWidth;
             wrapper.Measure(new Size(bodyWidth, double.PositiveInfinity));
             height = Math.Max(IslandHost.PillHeight, Math.Ceiling(wrapper.DesiredSize.Height));

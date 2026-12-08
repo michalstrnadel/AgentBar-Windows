@@ -8,6 +8,10 @@ sections of this file from beside the exe; `Unreleased` is never shown as shippe
 
 ### Fixed
 
+- **Space Bugs, Bug Hunt and the Office play while an agent works.** The island took
+  the game out and put it back on every redraw, about once a second with an agent
+  working; that stopped the game's clock and took its keyboard, so Space started a
+  round and then nothing moved. The game now stays put.
 - **No session update is lost.** Hooks write a row by renaming a temp file over it,
   and on Windows that rename failed whenever AgentBar was reading the row at the same
   moment: the update vanished and a `.tmp` file stayed behind, so a turn could stay
