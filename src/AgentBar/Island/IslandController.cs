@@ -277,6 +277,14 @@ public sealed partial class IslandController : IDisposable
             _renderDeferred = true;
             return;
         }
+        // Nor under an open menu: the rebuild takes the button the menu hangs from out of
+        // the panel, and the menu went with it before a mode could be picked. Closing the
+        // last menu refreshes (`ReleaseMenus`), which draws what was held back.
+        if (_openMenus.Exists(m => m.IsOpen))
+        {
+            _renderDeferred = true;
+            return;
+        }
         _renderDeferred = false;
         var monitor = _monitor ?? Monitor();
         if (_host.Hidden || monitor is null)
