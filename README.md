@@ -253,7 +253,7 @@ keep them together. An unsigned exe triggers a SmartScreen warning on first run.
   working, the charger, an external display, or an app running.
 
 <p align="center">
-  <img src="docs/assets/media/keep-awake.gif" width="640" alt="The island on Windows 11: a click on the cup in its footer turns Keep PC Awake on and the cup turns blue; a right-click opens its modes: While Agents Work, 15 or 30 minutes, 1 or 2 hours, until 18:00, indefinitely, Keep Screen On, Sleep When Agents Are Done and Turn Off">
+  <img src="docs/assets/media/keep-awake.gif" width="640" alt="The island on Windows 11: a click on the cup in its footer turns Keep PC Awake on for an hour and a countdown appears beside it; a right-click opens its modes (While Agents Work, 15 or 30 minutes, 1 or 2 hours, until 18:00, indefinitely, Keep Screen On), For 2 Hours is picked and the countdown starts again at 1:59:59">
 </p>
 
 ### Take a break
