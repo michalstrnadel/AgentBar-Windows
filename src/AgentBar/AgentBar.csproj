@@ -16,6 +16,10 @@
     <RootNamespace>AgentBar</RootNamespace>
     <ApplicationManifest>app.manifest</ApplicationManifest>
     <Version>0.1.0</Version>
+    <!-- The exe's own icon: Explorer, the taskbar, Alt+Tab and every window's title bar
+         show it (a WPF window without an Icon of its own takes the exe's). The installer
+         uses the same file. -->
+    <ApplicationIcon>..\..\installer\AgentBar.ico</ApplicationIcon>
   </PropertyGroup>
 
   <!-- Lets macOS/Linux compile the WPF project as a check (the result does not run there). -->
