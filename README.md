@@ -18,9 +18,9 @@ from the tray instead of hunting for the window. Nothing answers behind your bac
 you do, or a rule you wrote yourself, and every answer is written down.
 
 <p align="center">
-  <img src="docs/assets/social-preview.png" width="720" alt="Illustration of AgentBar for Windows: a Claude Code permission request for 'git push origin main' with Allow, Always, Deny and Defer buttons, above a Claude session that is running a command and a Codex session that is done; the AgentBar crab sits in the Windows taskbar tray">
+  <img src="docs/assets/media/island-approval.gif" width="720" alt="Recorded on Windows 11: Claude Code asks to run 'git push origin main'. The pill at the top of the screen turns amber and says approve?; pointing at it opens the island with the request, a git push chip, and Deny and Hold to Allow. The pointer holds Allow until it fills, the request is answered and the island folds back into the pill, with Codex, Copilot and Gemini sessions still listed">
 </p>
-<p align="center"><sub>Illustration. Screenshots from a real PC are on the way.</sub></p>
+<p align="center"><sub>Recorded on Windows 11: Claude Code asks to push, the island shows it, Allow is held until it fills.</sub></p>
 
 AgentBar for Windows is a native port of [AgentBar for macOS](https://github.com/michalstrnadel/AgentBar)
 1.68.1, written in C# with .NET 8 and WPF. It is a small, self-contained exe, installed
@@ -153,6 +153,10 @@ keep them together. An unsigned exe triggers a SmartScreen warning on first run.
 - **While you were away**: back at the PC, the pill says what happened ("away · 3 done ·
   1 waiting") and the open island says it in full.
 
+<p align="center">
+  <img src="docs/assets/media/tray-menu.png" width="560" alt="The AgentBar tray menu on Windows 11: three sessions (Codex editing api, Copilot thinking in docs-site, Gemini done in api), Today, Your Day, New Task, Open, the global shortcut, icon colour, sounds, Keep PC Awake, Appearance, Diagnostics, Settings, Check for Updates with version 0.1.0, Send Feedback and Quit; the pill with three agent marks sits at the top of the screen">
+</p>
+
 ### Approvals
 
 - **Allow, Always, Deny or Defer** without switching windows. The card shows exactly what
@@ -186,6 +190,11 @@ keep them together. An unsigned exe triggers a SmartScreen warning on first run.
   whether anyone has edited it since.
 - **Your week of decisions**: the prompts that held your agents up longest, **Write a
   rule…** for the ones you always answer the same way, and **Export…** to a spreadsheet.
+
+<p align="center">
+  <img src="docs/assets/media/settings-tour.gif" width="720" alt="A tour of AgentBar's Settings on Windows 11, one page at a time: General, Approvals with the week of decisions, Rules, Agents, Keep Awake, Awake Triggers, Usage, Notifications, Shortcuts, Phone, Claude Code, Diagnostics and What's New">
+</p>
+<p align="center"><sub>Settings, page by page: Approvals keeps your week of decisions, Rules is where a rule is written.</sub></p>
 
 ### Sessions
 
@@ -243,11 +252,20 @@ keep them together. An unsigned exe triggers a SmartScreen warning on first run.
 - **Awake Triggers** start it by themselves, each off until switched on: an agent
   working, the charger, an external display, or an app running.
 
+<p align="center">
+  <img src="docs/assets/media/keep-awake.gif" width="640" alt="The island on Windows 11: a click on the cup in its footer turns Keep PC Awake on and the cup turns blue; a right-click opens its modes: While Agents Work, 15 or 30 minutes, 1 or 2 hours, until 18:00, indefinitely, Keep Screen On, Sleep When Agents Are Done and Turn Off">
+</p>
+
 ### Take a break
 
 - Two small games in the island (Space Bugs and Bug Hunt), and **the Office**: every
   session at its own desk, with a raised hand on the one waiting for you. They open only
   from a click and step aside the moment an agent needs you.
+
+<p align="center">
+  <img src="docs/assets/media/space-bugs.gif" width="380" alt="Space Bugs in the island: picked from the joystick menu, rows of pixel bugs, the ship moving and firing, the score climbing">
+  <img src="docs/assets/media/bug-hunt.gif" width="380" alt="Bug Hunt in the island: a pixel meadow with a tree, a bug flies up, a shot hits it for 1000 points, the next one gets away and the dog laughs">
+</p>
 
 ### Updates
 
