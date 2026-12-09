@@ -4,7 +4,7 @@ All notable changes to AgentBar for Windows are documented here. This project fo
 [Semantic Versioning](https://semver.org/). Settings ▸ What's New reads the released
 sections of this file from beside the exe; `Unreleased` is never shown as shipped.
 
-## Unreleased
+## [Unreleased]
 
 ## 0.1.0 - 2026-12-09
 
