@@ -4,9 +4,52 @@ All notable changes to AgentBar for Windows are documented here. This project fo
 [Semantic Versioning](https://semver.org/). Settings ▸ What's New reads the released
 sections of this file from beside the exe; `Unreleased` is never shown as shipped.
 
-## [Unreleased]
+## Unreleased
 
-### Fixed
+## 0.1.0 - 2026-12-09
+
+### Added
+
+- **A port of AgentBar for macOS 1.68.1** to C#/.NET 8: the tray and the island (a pill
+  at the top of the screen), approvals with rules you write, the sealed decision ledger
+  and blast-radius chips, and the hook wiring for every agent. Of the Mac app's 201
+  units, 189 are ported in full, 7 in part and 5 not at all; `PARITY.md` says which,
+  and what Windows can't do. First run on Windows 11 ARM64 on 2026-12-08: it builds,
+  publishes and starts there, wires Claude Code, and a permission request turns the island amber.
+- **Your Day, Wrapped and Replay.** The day, week, month or year with your agents on one
+  card, a replay of a session's last turn, the usage meters with a pace forecast, and
+  Continue in… to carry a session that is running out of quota to another agent.
+- **Extras, every one off until you switch it on:** Windows notifications for what wants
+  an answer, sounds, approvals on your phone through ntfy, the launcher, `agentbar://`
+  links, dropping a file onto a session, and the screenshot chip.
+- **Keep PC Awake** with its triggers, Take a break (two small games and the Office), and
+  Settings and Welcome windows with the same pages as on the Mac.
+- **Claude's quota** in Settings ▸ Usage: a switch, Check now and Use a token…, read-only
+  and off until switched on. No claude.ai sign-in window on Windows.
+- **Shortcut recorders** in Settings ▸ Shortcuts: click a chord and press a new one.
+- **The away recap**: "away · 3 done · 1 waiting" on the pill when you come back.
+- **Clawd reacts**: eyes that follow the pointer and the session waiting on you, a poke,
+  the launch wave and the finish sparkle.
+- **A QR code** for the phone's subscribe link, from a small encoder with no package.
+- **Antigravity transcripts** are read, so chat-only turns and `agy` CLI sessions show.
+- **The Claude Code mod** ships beside the exe, so Settings ▸ Agents can wire it and the
+  Claude Code band works. Every hook file now ships too, goose's `plugin.json` and
+  `hooks.json` among them.
+- **The cloud poller** (`scripts/cloud`) for Cursor cloud agents, Devin and Codex cloud,
+  and Windows handling in the `agentbar` CLI and the aider, goose, cline and amp bridges.
+- **Updates** from GitHub Releases: checked every few hours and on wake, installed at a
+  quiet moment when switched on, and shown in a window only when you click Check for Updates….
+- **An installer** next to the portable zip: `AgentBar-Setup-x64.exe` and
+  `AgentBar-Setup-arm64.exe` install per user into `%LOCALAPPDATA%\Programs\AgentBar`
+  with no admin rights, so the in-app updater still replaces the files. Start menu
+  entry, an optional desktop shortcut, an optional start at sign-in (the same switch as
+  the one in Settings), and an uninstaller in Settings ▸ Apps that asks before it deletes
+  your data in `.agentbar`. `build.ps1` makes it when Inno Setup is installed, and a
+  `v*` tag attaches both zips and both setups to the release.
+- **winget manifests** for `MichalStrnadel.AgentBar` (`winget/`), filled in from the
+  built setups by `scripts/release/winget.ps1`, ready to submit to winget-pkgs.
+
+### Fixed before the first release
 - The island draws each agent's mark at its own size, as on macOS, instead of squeezing a wide sprite into a square: Codex, Copilot and the single-mark agents were slivers on a high-DPI screen. A one-line row shows Copilot's mark without its working dots, and a row's time sits at the end of its title line. The tray menu's session rows show the same marks: Copilot's was two dots.
 - **The island's menus stay open while agents work.** The island rebuilt its footer about once a second and on every Keep PC Awake change, and a menu hanging from the cup or ⋯ closed with the button it hung from, often before a mode could be picked. The island now waits for an open menu to close before it redraws.
 
@@ -52,44 +95,3 @@ sections of this file from beside the exe; `Unreleased` is never shown as shippe
 - **The tests pass on Windows.** They made their scratch folders in the system temp
   folder, which on Windows is under `AppData`, a place the rules never approve, and
   they joined plugin folders with `:`, which splits a drive letter.
-
-### Added
-
-- **A port of AgentBar for macOS 1.68.1** to C#/.NET 8: the tray and the island (a pill
-  at the top of the screen), approvals with rules you write, the sealed decision ledger
-  and blast-radius chips, and the hook wiring for every agent. Of the Mac app's 201
-  units, 189 are ported in full, 7 in part and 5 not at all; `PARITY.md` says which,
-  and what Windows can't do. First run on Windows 11 ARM64 on 2026-12-08: it builds,
-  publishes and starts there, wires Claude Code, and a permission request turns the island amber.
-- **Your Day, Wrapped and Replay.** The day, week, month or year with your agents on one
-  card, a replay of a session's last turn, the usage meters with a pace forecast, and
-  Continue in… to carry a session that is running out of quota to another agent.
-- **Extras, every one off until you switch it on:** Windows notifications for what wants
-  an answer, sounds, approvals on your phone through ntfy, the launcher, `agentbar://`
-  links, dropping a file onto a session, and the screenshot chip.
-- **Keep PC Awake** with its triggers, Take a break (two small games and the Office), and
-  Settings and Welcome windows with the same pages as on the Mac.
-- **Claude's quota** in Settings ▸ Usage: a switch, Check now and Use a token…, read-only
-  and off until switched on. No claude.ai sign-in window on Windows.
-- **Shortcut recorders** in Settings ▸ Shortcuts: click a chord and press a new one.
-- **The away recap**: "away · 3 done · 1 waiting" on the pill when you come back.
-- **Clawd reacts**: eyes that follow the pointer and the session waiting on you, a poke,
-  the launch wave and the finish sparkle.
-- **A QR code** for the phone's subscribe link, from a small encoder with no package.
-- **Antigravity transcripts** are read, so chat-only turns and `agy` CLI sessions show.
-- **The Claude Code mod** ships beside the exe, so Settings ▸ Agents can wire it and the
-  Claude Code band works. Every hook file now ships too, goose's `plugin.json` and
-  `hooks.json` among them.
-- **The cloud poller** (`scripts/cloud`) for Cursor cloud agents, Devin and Codex cloud,
-  and Windows handling in the `agentbar` CLI and the aider, goose, cline and amp bridges.
-- **Updates** from GitHub Releases: checked every few hours and on wake, installed at a
-  quiet moment when switched on, and shown in a window only when you click Check for Updates….
-- **An installer** next to the portable zip: `AgentBar-Setup-x64.exe` and
-  `AgentBar-Setup-arm64.exe` install per user into `%LOCALAPPDATA%\Programs\AgentBar`
-  with no admin rights, so the in-app updater still replaces the files. Start menu
-  entry, an optional desktop shortcut, an optional start at sign-in (the same switch as
-  the one in Settings), and an uninstaller in Settings ▸ Apps that asks before it deletes
-  your data in `.agentbar`. `build.ps1` makes it when Inno Setup is installed, and a
-  `v*` tag attaches both zips and both setups to the release.
-- **winget manifests** for `MichalStrnadel.AgentBar` (`winget/`), filled in from the
-  built setups by `scripts/release/winget.ps1`, ready to submit to winget-pkgs.
