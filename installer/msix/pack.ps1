@@ -52,6 +52,9 @@ if ($Bundle) {
     $packages | Copy-Item -Destination $stage
     $out = Join-Path $OutDir "AgentBar.msixbundle"
     if (Test-Path $out) { Remove-Item $out }
+    # No /bv: makeappx stamps the bundle with the build time (2026.1209.1722.0), and the
+    # Store already holds that. A bundle version may never go down, so never switch to
+    # the app's 0.x version here.
     & $makeappx bundle /o /d $stage /p $out
     if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
     Write-Host "Bundle: $out  (upload to Partner Center ▸ Packages)"

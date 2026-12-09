@@ -56,6 +56,8 @@ the startup task on (state 2), and the Settings note appears.
 
 A later version: bump `<Version>` in `src/AgentBar/AgentBar.csproj` (the package
 version is that plus `.0`), build, and upload the new bundle to a new submission.
+The bundle itself carries the build time as its version (`2026.1209.1722.0`); the Store
+compares that, so keep `pack.ps1` from passing `/bv`.
 
 ## Listing
 
