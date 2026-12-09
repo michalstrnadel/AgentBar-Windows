@@ -366,7 +366,8 @@ does not watch. Help with this is welcome.
 
 **Why does Windows show a SmartScreen warning?**
 Neither the installer nor the exe is signed yet, so SmartScreen does not know them.
-Choose **More info ▸ Run anyway**, or build it yourself. A release lists the SHA-256 of
+Choose **More info ▸ Run anyway**, or build it yourself. Signing is planned; see
+[docs/signing.md](docs/signing.md). A release lists the SHA-256 of
 each file, so you can check a download with `Get-FileHash` before you run it.
 
 **Does AgentBar send my code anywhere?**
