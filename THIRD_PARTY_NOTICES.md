@@ -7,7 +7,7 @@ AgentBar for Windows bundles one third-party package:
 ### Hardcodet.NotifyIcon.Wpf
 
 - Notification-area (system tray) icon support for WPF.
-- License: CPOL (Code Project Open License) 1.02.
+- License: MIT (version 2.0.1, as its NuGet package declares).
 - https://github.com/hardcodet/wpf-notifyicon
 
 ## Marks of the tools AgentBar shows

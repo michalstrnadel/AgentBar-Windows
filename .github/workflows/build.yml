@@ -13,6 +13,13 @@ permissions:
 jobs:
   publish:
     runs-on: windows-latest
+    permissions:
+      contents: read
+      actions: read
+    env:
+      # Code signing (docs/signing.md) runs only on a release tag, and only once the
+      # SignPath repository variables exist; until then the release ships unsigned.
+      SIGN: ${{ startsWith(github.ref, 'refs/tags/v') && vars.SIGNPATH_ORGANIZATION_ID != '' }}
     steps:
       - uses: actions/checkout@v4
 
@@ -34,15 +41,124 @@ jobs:
             if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
           }
 
-      # One runtime at a time: both share publish/AgentBar.exe, and each run zips and
-      # packs its own build before the next one overwrites it.
-      - name: Publish x64 (build.ps1)
+      - name: Version
+        id: version
         shell: pwsh
-        run: ./build.ps1 -Runtime win-x64 -Configuration Release -Installer
+        run: |
+          $v = ([xml](Get-Content src/AgentBar/AgentBar.csproj)).Project.PropertyGroup |
+            ForEach-Object { $_.Version } | Where-Object { $_ } | Select-Object -First 1
+          "value=$v" >> $env:GITHUB_OUTPUT
 
-      - name: Publish arm64 (build.ps1)
+      # Each runtime publishes into a folder of its own, so the exe can be signed before
+      # the zip, the installer and the Store package are made from it.
+      - name: Publish x64 and arm64
         shell: pwsh
-        run: ./build.ps1 -Runtime win-arm64 -Configuration Release -Installer
+        run: |
+          ./build.ps1 -Runtime win-x64 -Step publish -PublishDir publish/win-x64
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          ./build.ps1 -Runtime win-arm64 -Step publish -PublishDir publish/win-arm64
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+
+      # Signing, part 1: both AgentBar.exe (.signpath/artifact-configurations/exe.xml).
+      # Every request waits for a manual approval in SignPath, as the SignPath
+      # Foundation's terms require.
+      - name: Upload unsigned exe
+        if: env.SIGN == 'true'
+        id: unsigned-exe
+        uses: actions/upload-artifact@v4
+        with:
+          name: unsigned-exe
+          path: |
+            publish/win-x64/AgentBar.exe
+            publish/win-arm64/AgentBar.exe
+          if-no-files-found: error
+
+      - name: Sign exe (SignPath)
+        if: env.SIGN == 'true'
+        uses: signpath/github-action-submit-signing-request@v3
+        with:
+          api-token: ${{ secrets.SIGNPATH_API_TOKEN }}
+          organization-id: ${{ vars.SIGNPATH_ORGANIZATION_ID }}
+          project-slug: ${{ vars.SIGNPATH_PROJECT_SLUG }}
+          signing-policy-slug: ${{ vars.SIGNPATH_POLICY_SLUG }}
+          artifact-configuration-slug: exe
+          github-artifact-id: ${{ steps.unsigned-exe.outputs.artifact-id }}
+          wait-for-completion: true
+          # A person approves every request in SignPath; give them an hour.
+          wait-for-completion-timeout-in-seconds: 3600
+          output-artifact-directory: signed-exe
+          parameters: |
+            version: ${{ toJSON(steps.version.outputs.value) }}
+
+      - name: Put the signed exe in place
+        if: env.SIGN == 'true'
+        shell: pwsh
+        run: |
+          Copy-Item signed-exe/win-x64/AgentBar.exe publish/win-x64/AgentBar.exe -Force
+          Copy-Item signed-exe/win-arm64/AgentBar.exe publish/win-arm64/AgentBar.exe -Force
+          Get-AuthenticodeSignature publish/win-*/AgentBar.exe | Format-Table Status, Path -AutoSize
+
+      - name: Pack zip and installer
+        shell: pwsh
+        run: |
+          ./build.ps1 -Runtime win-x64 -Step pack -PublishDir publish/win-x64 -Installer
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          ./build.ps1 -Runtime win-arm64 -Step pack -PublishDir publish/win-arm64 -Installer
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+
+      # Signing, part 2: both installers, built around the signed exe
+      # (.signpath/artifact-configurations/setup.xml).
+      - name: Upload unsigned installers
+        if: env.SIGN == 'true'
+        id: unsigned-setup
+        uses: actions/upload-artifact@v4
+        with:
+          name: unsigned-setup
+          path: |
+            publish/AgentBar-Setup-x64.exe
+            publish/AgentBar-Setup-arm64.exe
+          if-no-files-found: error
+
+      - name: Sign installers (SignPath)
+        if: env.SIGN == 'true'
+        uses: signpath/github-action-submit-signing-request@v3
+        with:
+          api-token: ${{ secrets.SIGNPATH_API_TOKEN }}
+          organization-id: ${{ vars.SIGNPATH_ORGANIZATION_ID }}
+          project-slug: ${{ vars.SIGNPATH_PROJECT_SLUG }}
+          signing-policy-slug: ${{ vars.SIGNPATH_POLICY_SLUG }}
+          artifact-configuration-slug: setup
+          github-artifact-id: ${{ steps.unsigned-setup.outputs.artifact-id }}
+          wait-for-completion: true
+          # A person approves every request in SignPath; give them an hour.
+          wait-for-completion-timeout-in-seconds: 3600
+          output-artifact-directory: signed-setup
+          parameters: |
+            version: ${{ toJSON(steps.version.outputs.value) }}
+
+      - name: Put the signed installers in place
+        if: env.SIGN == 'true'
+        shell: pwsh
+        run: |
+          Copy-Item signed-setup/AgentBar-Setup-*.exe publish/ -Force
+          Get-AuthenticodeSignature publish/AgentBar-Setup-*.exe | Format-Table Status, Path -AutoSize
+
+      # The Microsoft Store package (installer/msix), unsigned: the Store signs what it
+      # publishes. The identity comes from Partner Center through repository variables;
+      # without them the bundle carries a local test identity the Store refuses.
+      - name: Store package (MSIX bundle)
+        shell: pwsh
+        env:
+          MSIX_IDENTITY_NAME: ${{ vars.MSIX_IDENTITY_NAME }}
+          MSIX_PUBLISHER: ${{ vars.MSIX_PUBLISHER }}
+          MSIX_PUBLISHER_DISPLAY_NAME: ${{ vars.MSIX_PUBLISHER_DISPLAY_NAME }}
+        run: |
+          ./installer/msix/pack.ps1 -Runtime win-x64 -SourceDir publish/win-x64
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          ./installer/msix/pack.ps1 -Runtime win-arm64 -SourceDir publish/win-arm64
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          ./installer/msix/pack.ps1 -Bundle
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
 
       - uses: actions/upload-artifact@v4
         with:
@@ -52,6 +168,13 @@ jobs:
             publish/AgentBar-win-arm64.zip
             publish/AgentBar-Setup-x64.exe
             publish/AgentBar-Setup-arm64.exe
+          if-no-files-found: error
+
+      # For Partner Center, not for the release page: a person uploads it there.
+      - uses: actions/upload-artifact@v4
+        with:
+          name: AgentBar-store
+          path: publish/msix/AgentBar.msixbundle
           if-no-files-found: error
 
   release:

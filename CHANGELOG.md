@@ -6,6 +6,25 @@ sections of this file from beside the exe; `Unreleased` is never shown as shippe
 
 ## [Unreleased]
 
+### Added
+
+- **A Microsoft Store build.** The same app as an MSIX package (`installer/msix/`),
+  made by the build workflow for x64 and arm64. Run from a package, AgentBar leaves
+  updates to the Store (Check for Updates… opens the Store's updates page), starts at
+  sign-in through the package's startup task, and is relaunched by hooks through its
+  `agentbar.exe` alias. `docs/store.md` covers the listing and submission.
+- **Code signing in the release workflow**, through SignPath Foundation's free signing
+  for open source. It stays off until the project is accepted and the repository has
+  the SignPath settings (`docs/signing.md`). The README now carries the code signing
+  policy, and `docs/privacy.md` lists everything AgentBar sends over the network.
+
+### Fixed
+
+- The exe and the installers name their product and version exactly (`AgentBar`,
+  `0.1.0`), without a commit hash after the version.
+- `THIRD_PARTY_NOTICES.md` gave the tray icon library's license as CPOL; version 2.0.1
+  is MIT.
+
 ## 0.1.0 - 2026-12-09
 
 ### Added

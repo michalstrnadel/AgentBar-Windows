@@ -16,6 +16,13 @@
     <RootNamespace>AgentBar</RootNamespace>
     <ApplicationManifest>app.manifest</ApplicationManifest>
     <Version>0.1.0</Version>
+    <!-- The exe's version resource. Code signing (docs/signing.md) checks the product name
+         and version on every file it signs, so they are pinned here: no "+commit" suffix
+         on the product version. -->
+    <Product>AgentBar</Product>
+    <Company>Michal Strnadel</Company>
+    <Copyright>Copyright (c) 2026 Michal Strnadel</Copyright>
+    <IncludeSourceRevisionInInformationalVersion>false</IncludeSourceRevisionInInformationalVersion>
     <!-- The exe's own icon: Explorer, the taskbar, Alt+Tab and every window's title bar
          show it (a WPF window without an Icon of its own takes the exe's). The installer
          uses the same file. -->

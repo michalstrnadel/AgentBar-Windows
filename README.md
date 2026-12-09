@@ -42,6 +42,7 @@ per user or run from a folder: no admin rights, no service, no account, no telem
 - [Supported agents](#supported-agents)
 - [How it works](#how-it-works)
 - [Privacy and security](#privacy-and-security)
+- [Code signing policy](#code-signing-policy)
 - [FAQ](#faq)
 - [Uninstall](#uninstall)
 - [Contributing](#contributing)
@@ -67,9 +68,9 @@ per user or run from a folder: no admin rights, no service, no account, no telem
 
 ## Install
 
-There is no published release yet. Until there is, build it from source; it takes a
-minute. Once there is, there are three ways in, all per user and without admin rights.
-Each of them updates itself (see [Updates](#updates)).
+Four ways in, all per user and without admin rights. The installer, winget and the zip
+update themselves from GitHub Releases (see [Updates](#updates)); the Store updates its
+own copy.
 
 ### winget
 
@@ -87,6 +88,12 @@ Download `AgentBar-Setup-x64.exe` (or `AgentBar-Setup-arm64.exe` on an ARM64 PC)
 It installs into `%LOCALAPPDATA%\Programs\AgentBar`, adds AgentBar to the Start menu,
 and can add a desktop shortcut and start AgentBar when you sign in (the same switch as
 **Start AgentBar when you sign in** in Settings). It is removed from Settings ▸ Apps like any other app.
+
+### Microsoft Store
+
+Coming: the Store build is ready and waits for its listing. It is the same app, signed by
+the Store, so Windows shows no warning when it starts, and the Store installs its
+updates. [docs/store.md](docs/store.md) says what differs.
 
 ### Portable zip
 
@@ -331,7 +338,7 @@ Windows counterpart and lists what Windows can't do.
 - **Local.** Everything lives in `%USERPROFILE%\.agentbar`. No telemetry, no account. No
   session content leaves the PC unless you switch on phone approvals. The other network
   traffic is the update check against GitHub Releases, and api.anthropic.com only if you
-  switch on Claude's quota.
+  switch on Claude's quota. The [privacy policy](docs/privacy.md) lists all of it.
 - **Nothing answers by itself** except a rule you typed in Settings ▸ Rules. A rule is
   never derived from what an agent produced. Every firing writes a row naming the rule.
   Anything the safety check doesn't understand falls through to you.
@@ -342,6 +349,22 @@ Windows counterpart and lists what Windows can't do.
   `agentbar://` link, so a link only fills something in.
 - **Keystrokes go only into the session's own terminal**, and only while it is in front.
   A dropped file is never followed by Enter.
+
+## Code signing policy
+
+Free code signing provided by [SignPath.io](https://about.signpath.io), certificate by
+[SignPath Foundation](https://signpath.org). (Being set up: releases are signed once the
+application is accepted. Until then they are unsigned, see the FAQ.)
+
+- **Committers and reviewers:** [Michal Strnadel](https://github.com/michalstrnadel).
+  Changes from anyone else come in as pull requests and are reviewed before they land.
+- **Approvers:** [Michal Strnadel](https://github.com/michalstrnadel). Every signing
+  request is approved by hand.
+- Only files built from this repository by its GitHub Actions workflow
+  (`.github/workflows/build.yml`) are signed: `AgentBar.exe` and the installers.
+- **Privacy:** see the [privacy policy](docs/privacy.md). AgentBar has no telemetry. It
+  checks GitHub for updates, and talks to Anthropic or an ntfy server only if you switch
+  those on.
 
 ## FAQ
 
@@ -384,9 +407,10 @@ does not watch. Help with this is welcome.
 
 **Why does Windows show a SmartScreen warning?**
 Neither the installer nor the exe is signed yet, so SmartScreen does not know them.
-Choose **More info ▸ Run anyway**, or build it yourself. Signing is planned; see
-[docs/signing.md](docs/signing.md). A release lists the SHA-256 of
-each file, so you can check a download with `Get-FileHash` before you run it.
+Choose **More info ▸ Run anyway**, or build it yourself. Free signing through SignPath
+Foundation is being set up, and the Store build is signed by the Store; see
+[docs/signing.md](docs/signing.md). A release lists the SHA-256 of each file, so you can
+check a download with `Get-FileHash` before you run it.
 
 **Does AgentBar send my code anywhere?**
 No. See [Privacy and security](#privacy-and-security).

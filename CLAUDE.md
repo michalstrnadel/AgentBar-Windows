@@ -24,6 +24,7 @@ Status: compiles and the Core tests pass, but the app has **not yet run on Windo
 dotnet build AgentBar.sln -c Release
 dotnet run --project src/AgentBar            # Windows only
 dotnet test tests/AgentBar.Core.Tests        # any OS
+./installer/msix/pack.ps1 -Runtime win-x64     # the Store package from publish/ (docs/store.md)
 ```
 WPF targets `net8.0-windows10.0.19041.0` — runs on Windows only. On macOS/Linux
 `dotnet build` works as a compile check (the csproj enables `EnableWindowsTargeting` off

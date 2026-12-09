@@ -1,0 +1,19 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- SignPath artifact configuration, slug "exe": the GitHub artifact `unsigned-exe`
+     from .github/workflows/build.yml (both AgentBar.exe, one folder per runtime).
+     Paste it into SignPath ▸ Project ▸ Artifact configurations. The product name and
+     version are pinned in src/AgentBar/AgentBar.csproj; the workflow passes the version. -->
+<artifact-configuration xmlns="http://signpath.io/artifact-configuration/v1">
+  <parameters>
+    <parameter name="version" required="true" />
+  </parameters>
+  <zip-file>
+    <pe-file-set product-name="AgentBar" product-version="${version}">
+      <include path="win-x64/AgentBar.exe" />
+      <include path="win-arm64/AgentBar.exe" />
+      <for-each>
+        <authenticode-sign />
+      </for-each>
+    </pe-file-set>
+  </zip-file>
+</artifact-configuration>
