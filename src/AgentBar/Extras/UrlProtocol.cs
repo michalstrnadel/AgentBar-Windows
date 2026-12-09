@@ -31,6 +31,9 @@ public static class UrlProtocol
     /// nothing else changes.
     public static void Register(string? exe = null)
     {
+        // The Store build declares the scheme in its manifest, and its HKCU writes would
+        // land in a private hive no browser reads.
+        if (AgentBar.Stores.StorePackage.IsPackaged) return;
         exe ??= Environment.ProcessPath;
         if (string.IsNullOrEmpty(exe)) return;
         try

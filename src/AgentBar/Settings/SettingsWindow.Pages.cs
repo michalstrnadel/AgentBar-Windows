@@ -282,7 +282,8 @@ public sealed partial class SettingsWindow
                 Note("A working session with no word from its agent for this long says “quiet 12m?”. "
                      + "A long command is quiet too, so it is a question, not an alarm.")),
             SettingsChrome.Card(
-                ToggleRow(SettingsToggles.Updates[0]),
+                // The Store installs the Store build's updates; the switch would do nothing.
+                StorePackage.IsPackaged ? Note("Updates come from the Microsoft Store.") : ToggleRow(SettingsToggles.Updates[0]),
                 SettingsChrome.Row("Start AgentBar when you sign in",
                                    "Without it, agents' sessions still start AgentBar when they need it.", _autostart)));
     }

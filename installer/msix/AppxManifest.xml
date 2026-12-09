@@ -1,0 +1,66 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- The Microsoft Store package (MSIX). installer/msix/pack.ps1 fills the $…$ tokens:
+     the identity comes from Partner Center (Product identity), the version from
+     src/AgentBar/AgentBar.csproj, the architecture from the runtime being packed.
+     What differs from the installer build is decided at run time by
+     src/AgentBar/Stores/StorePackage.cs. -->
+<Package
+  xmlns="http://schemas.microsoft.com/appx/manifest/foundation/windows10"
+  xmlns:uap="http://schemas.microsoft.com/appx/manifest/uap/windows10"
+  xmlns:uap3="http://schemas.microsoft.com/appx/manifest/uap/windows10/3"
+  xmlns:uap5="http://schemas.microsoft.com/appx/manifest/uap/windows10/5"
+  xmlns:desktop="http://schemas.microsoft.com/appx/manifest/desktop/windows10"
+  xmlns:rescap="http://schemas.microsoft.com/appx/manifest/foundation/windows10/restrictedcapabilities"
+  IgnorableNamespaces="uap uap3 uap5 desktop rescap">
+
+  <Identity Name="$IdentityName$" Publisher="$Publisher$" Version="$Version$" ProcessorArchitecture="$Arch$" />
+
+  <Properties>
+    <DisplayName>AgentBar</DisplayName>
+    <PublisherDisplayName>$PublisherDisplayName$</PublisherDisplayName>
+    <Logo>Assets\StoreLogo.png</Logo>
+  </Properties>
+
+  <Dependencies>
+    <TargetDeviceFamily Name="Windows.Desktop" MinVersion="10.0.18362.0" MaxVersionTested="10.0.26100.0" />
+  </Dependencies>
+
+  <Resources>
+    <Resource Language="en-us" />
+  </Resources>
+
+  <Applications>
+    <Application Id="AgentBar" Executable="AgentBar.exe" EntryPoint="Windows.FullTrustApplication">
+      <uap:VisualElements
+        DisplayName="AgentBar"
+        Description="Live status and approvals for your AI coding agents, in the tray and an island at the top of the screen."
+        BackgroundColor="transparent"
+        Square150x150Logo="Assets\Square150x150Logo.png"
+        Square44x44Logo="Assets\Square44x44Logo.png">
+        <uap:DefaultTile Wide310x150Logo="Assets\Wide310x150Logo.png" />
+      </uap:VisualElements>
+      <Extensions>
+        <!-- How a hook brings AgentBar back (~/.agentbar/app-path names this alias). -->
+        <uap5:Extension Category="windows.appExecutionAlias" Executable="AgentBar.exe" EntryPoint="Windows.FullTrustApplication">
+          <uap5:AppExecutionAlias>
+            <uap5:ExecutionAlias Alias="agentbar.exe" />
+          </uap5:AppExecutionAlias>
+        </uap5:Extension>
+        <!-- Settings ▸ General ▸ Start AgentBar when you sign in. Off until switched on. -->
+        <desktop:Extension Category="windows.startupTask" Executable="AgentBar.exe" EntryPoint="Windows.FullTrustApplication">
+          <desktop:StartupTask TaskId="AgentBarStartup" Enabled="false" DisplayName="AgentBar" />
+        </desktop:Extension>
+        <!-- agentbar:// links (src/AgentBar/Extras/UrlProtocol.cs registers it for the other builds). -->
+        <uap3:Extension Category="windows.protocol">
+          <uap3:Protocol Name="agentbar" Parameters="&quot;%1&quot;">
+            <uap:DisplayName>AgentBar</uap:DisplayName>
+          </uap3:Protocol>
+        </uap3:Extension>
+      </Extensions>
+    </Application>
+  </Applications>
+
+  <Capabilities>
+    <rescap:Capability Name="runFullTrust" />
+  </Capabilities>
+</Package>

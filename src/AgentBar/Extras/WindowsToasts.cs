@@ -53,6 +53,13 @@ public sealed class WindowsToasts : IToastSink
         if (_notifier is not null) return true;
         try
         {
+            if (AgentBar.Stores.StorePackage.IsPackaged)
+            {
+                // The Store build has the package's identity already; a registration of
+                // its own would only land in the package's private hive.
+                _notifier = ToastNotificationManager.CreateToastNotifier();
+                return true;
+            }
             using (var key = Registry.CurrentUser.CreateSubKey($@"Software\Classes\AppUserModelId\{AppId}"))
             {
                 key.SetValue("DisplayName", "AgentBar");

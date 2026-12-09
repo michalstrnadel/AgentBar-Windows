@@ -14,6 +14,7 @@ using AgentBar.Core.Home;
 using AgentBar.Core.Requests;
 using AgentBar.Core.Sessions;
 using AgentBar.Core.Surfaces;
+using AgentBar.Stores;
 using AgentBar.Surfaces;
 using Microsoft.Win32;
 
@@ -102,6 +103,9 @@ public sealed class UpdateChecker
     /// sleeping PC nor a long-running timer keeps wall-clock time.
     public void StartPeriodicChecks()
     {
+        // The Store checks and installs the Store build's updates; asking GitHub too would
+        // offer a zip this copy cannot install into its read-only package folder.
+        if (StorePackage.IsPackaged) return;
         if (timer is not null) return;
         After(UpdateSchedule.AfterLaunch, () => _ = Check(manual: false));
         timer = new DispatcherTimer(DispatcherPriority.Background, dispatcher) { Interval = UpdateSchedule.Tick };
@@ -117,7 +121,7 @@ public sealed class UpdateChecker
     /// The launch-time half: an update staged before the app last quit installs now,
     /// before anything is on screen. True when the app is restarting and launch should
     /// go no further.
-    public bool ResumeAtLaunch() =>
+    public bool ResumeAtLaunch() => !StorePackage.IsPackaged &&
         engine.ResumeAtLaunch(() => RequestStore.PendingOnDisk(), () => SessionStore.WaitingOnDisk());
 
     public void CheckIfDue()
@@ -127,7 +131,19 @@ public sealed class UpdateChecker
 
     /// The menu rows' click on "Check for Updates…": check, and show it happening in the
     /// one window an update may open (`UpdatePrompt`). Nothing else opens it.
-    public void CheckFromMenuClick() => UpdatePrompt.Shared.Open(UpdateCheckOrigin.MenuClick);
+    public void CheckFromMenuClick()
+    {
+        if (StorePackage.IsPackaged) { OpenStoreUpdates(); return; }
+        UpdatePrompt.Shared.Open(UpdateCheckOrigin.MenuClick);
+    }
+
+    /// The Store build's "Check for Updates…": the Store's own updates page, where its
+    /// updates are found and installed.
+    private static void OpenStoreUpdates()
+    {
+        try { Process.Start(new ProcessStartInfo(StorePackage.UpdatesUri) { UseShellExecute = true }); }
+        catch (Exception e) when (e is System.ComponentModel.Win32Exception or InvalidOperationException) { /* no Store */ }
+    }
 
     /// A check. `manual` means a person asked (the menu row, the window's Try Again):
     /// it says "Up to date" or why it failed; an automatic one stays silent.
@@ -136,6 +152,11 @@ public sealed class UpdateChecker
         if (!dispatcher.CheckAccess())
         {
             await dispatcher.InvokeAsync(() => Check(manual)).Task.Unwrap();
+            return;
+        }
+        if (StorePackage.IsPackaged)
+        {
+            if (manual) OpenStoreUpdates();
             return;
         }
         if (!engine.BeginCheck(manual)) return;

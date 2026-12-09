@@ -99,7 +99,9 @@ public partial class App : Application
 
         // Tell the hooks somebody can answer (watcher.json, every 15 s), and record where
         // we live so a hook can relaunch us (app-path; Windows has no `open -b`).
-        _heartbeat = new AppHeartbeat();
+        // The Store build's own path changes with every version and cannot be started
+        // from outside the package: hooks get its execution alias instead.
+        _heartbeat = new AppHeartbeat(exePath: AgentBar.Stores.StorePackage.IsPackaged ? AgentBar.Stores.StorePackage.AliasPath : null);
         _heartbeat.Start();
 
         _surfaces = new SurfaceHub();
