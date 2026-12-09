@@ -41,9 +41,9 @@ the startup task on (state 2), and the Settings note appears.
 
    | Variable | Partner Center field | Looks like |
    |---|---|---|
-   | `MSIX_IDENTITY_NAME` | Package/Identity/Name | `12345MichalStrnadel.AgentBar` |
+   | `MSIX_IDENTITY_NAME` | Package/Identity/Name | `MichalStrnadel.AgentBar` |
    | `MSIX_PUBLISHER` | Package/Identity/Publisher | `CN=XXXXXXXX-XXXX-XXXX-XXXX-XXXXXXXXXXXX` |
-   | `MSIX_PUBLISHER_DISPLAY_NAME` | Package/Properties/PublisherDisplayName | `Michal Strnadel` |
+   | `MSIX_PUBLISHER_DISPLAY_NAME` | Package/Properties/PublisherDisplayName | `Michal_Strnadel` |
 
 ## Each submission
 
@@ -106,8 +106,9 @@ version is that plus `.0`), build, and upload the new bundle to a new submission
 `coding agent`, `developer tools`, `tray`
 
 **Screenshots** (at least one, 1366×768 or larger, PNG): the README's media in
-`docs/assets/media/` are from the VM at 2560×1600: `tray-menu.png`, a frame of
-`island-approval.gif`, and Settings pages from `settings-tour.gif`.
+`docs/assets/media/` are crops smaller than that (the largest is 1120×920), so place
+them centred on a 1920×1080 light-grey canvas: `tray-menu.png`, the middle frame of
+`island-approval.gif`, the first frame of `settings-tour.gif`.
 
 **Logos**: the package carries its own (`installer/msix/Assets`). The Store listing
 also wants a 300×300 Store logo; use `docs/assets/app-icon.png` scaled up, or a new
