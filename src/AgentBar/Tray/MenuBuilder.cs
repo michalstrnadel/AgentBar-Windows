@@ -242,7 +242,7 @@ public static class MenuBuilder
                 Foreground = line.Failed ? Ink.Brush(Palette.SystemRed) : SystemColors.ControlTextBrush,
                 IsEnabled = line.Cwd.Length > 0,
                 ToolTip = line.Cwd.Length > 0 ? $"Open {line.Cwd}" : null,
-                Icon = new Image { Source = SpriteCatalog.For(line.AgentId).Resting, Width = 14, Height = 14 },
+                Icon = new Image { Source = SpriteCatalog.For(line.AgentId).Mark, Width = 14, Height = 14 },
             };
             row.Click += (_, _) => OpenFolder(line.Cwd);
             item.Items.Add(row);
@@ -262,7 +262,7 @@ public static class MenuBuilder
         var open = new MenuItem { Header = "Open", Tag = tag };
         foreach (var agent in o.Agents)
         {
-            var item = new MenuItem { Header = agent.Name, Icon = new Image { Source = SpriteCatalog.For(agent.Id).Resting, Width = 14, Height = 14 } };
+            var item = new MenuItem { Header = agent.Name, Icon = new Image { Source = SpriteCatalog.For(agent.Id).Mark, Width = 14, Height = 14 } };
             item.Click += (_, _) => AgentActions.Shared.Open(agent);
             open.Items.Add(item);
         }

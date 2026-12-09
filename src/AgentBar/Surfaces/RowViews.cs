@@ -66,7 +66,7 @@ public sealed class SessionRowView : Grid
     public void Update(Session s, bool ended = false)
     {
         Content = SessionRowContent.For(s, ended);
-        _mark.Source = SpriteCatalog.For(s.AgentId).Resting;
+        _mark.Source = SpriteCatalog.For(s.AgentId).Mark;
         _mark.Opacity = ended ? 0.4 : 1;
         _dot.Fill = Ink.Brush(SessionRowContent.DotColor(Content.Dot, s.Agent.Brand));
         _name.Text = Content.Name;
