@@ -357,6 +357,5 @@ Still open, and not a platform limit:
 
 - The `agentbar` CLI's journal lock uses `flock` or `perl`, which a Windows PC may not
   have; without them the lock reports itself unavailable (`scripts/cli/agentbar`).
-- The CLI doctor's stable-node check looks only at Unix alias paths.
 - The cloud poller (`scripts/cloud/`) has no installer on Windows: its README registers
   it with Task Scheduler by hand. macOS `install.sh` writes a launchd agent.
